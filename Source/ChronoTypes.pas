@@ -42,14 +42,41 @@ type
     /// <summary>Ordinal day of the year: 1..366 (366 only in leap years).</summary>
     TDayOfYear  = 1..366;
 
-    /// <summary>Signed number of years (for differences and intervals, not an absolute year — see <see cref="TYear"/>).</summary>
-    TYears   = type Integer;
-    TMonths  = type Integer;
-    TDays    = type Integer;
-    THours   = type Integer;
-    TMinutes = type Integer;
-    TSeconds = type Integer;
-    TMilliseconds = type Integer;
+  private type
+    TYearsTag = record end;
+    TMonthsTag = record end;
+    TDaysTag = record end;
+    THoursTag = record end;
+    TMinutesTag = record end;
+    TSecondsTag = record end;
+    TMillisecondsTag = record end;
+  public type
+    /// <summary>A signed 32-bit count with a distinct unit. Extract the number with Integer(Count).</summary>
+    TUnitCount<Tag> = record
+    private
+      FValue: Integer;
+    public
+      class operator Implicit(Value: Integer): TUnitCount<Tag>; inline;
+      class operator Explicit(Count: TUnitCount<Tag>): Integer; inline;
+      class operator Add(A, B: TUnitCount<Tag>): TUnitCount<Tag>; inline;
+      class operator Subtract(A, B: TUnitCount<Tag>): TUnitCount<Tag>; inline;
+      class operator Equal(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator NotEqual(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator LessThan(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator LessThanOrEqual(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator GreaterThan(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator GreaterThanOrEqual(A, B: TUnitCount<Tag>): Boolean; inline;
+      class operator Negative(Count: TUnitCount<Tag>): TUnitCount<Tag>; inline;
+      property Value: Integer read FValue;
+    end;
+
+    TYears = TUnitCount<TYearsTag>;
+    TMonths = TUnitCount<TMonthsTag>;
+    TDays = TUnitCount<TDaysTag>;
+    THours = TUnitCount<THoursTag>;
+    TMinutes = TUnitCount<TMinutesTag>;
+    TSeconds = TUnitCount<TSecondsTag>;
+    TMilliseconds = TUnitCount<TMillisecondsTag>;
 
     TSetOfWeekdays = set of TWeekdayNum;
 
@@ -175,17 +202,22 @@ type
     TDuration = record
     private
       FMilliseconds: Int64;
-      function  GetDays: TDays; inline;
+      function  GetDays: Int64; inline;
       function  GetHours: THours; inline;
       function  GetMinutes: TMinutes; inline;
       function  GetSeconds: TSeconds; inline;
       function  GetMilliseconds: TMilliseconds; inline;
     public
-      class function FromMilliseconds(const Value: Int64): TDuration; static; inline;
-      class function FromSeconds(const Value: Int64): TDuration; static; inline;
-      class function FromMinutes(const Value: Int64): TDuration; static; inline;
-      class function FromHours(const Value: Int64): TDuration; static; inline;
-      class function FromDays(const Value: Int64): TDuration; static; inline;
+      class function FromMilliseconds(const Value: Int64): TDuration; overload; static; inline;
+      class function FromMilliseconds(const Value: TMilliseconds): TDuration; overload; static; inline;
+      class function FromSeconds(const Value: Int64): TDuration; overload; static; inline;
+      class function FromSeconds(const Value: TSeconds): TDuration; overload; static; inline;
+      class function FromMinutes(const Value: Int64): TDuration; overload; static; inline;
+      class function FromMinutes(const Value: TMinutes): TDuration; overload; static; inline;
+      class function FromHours(const Value: Int64): TDuration; overload; static; inline;
+      class function FromHours(const Value: THours): TDuration; overload; static; inline;
+      class function FromDays(const Value: Int64): TDuration; overload; static; inline;
+      class function FromDays(const Value: TDays): TDuration; overload; static; inline;
       class function Zero: TDuration; static; inline;
       /// <summary>Total duration in whole milliseconds.</summary>
       function  TotalMilliseconds: Int64; inline;
@@ -195,7 +227,7 @@ type
       function  TotalHours: Double; inline;
       function  TotalDays: Double; inline;
       /// <summary>The "days" component of the "D HH:MM:SS.mmm" breakdown (absolute value).</summary>
-      property  Days: TDays read GetDays;
+      property  Days: Int64 read GetDays;
       /// <summary>The "hours" component (0..23), what remains after removing Days.</summary>
       property  Hours: THours read GetHours;
       property  Minutes: TMinutes read GetMinutes;
@@ -207,8 +239,13 @@ type
       function  Abs: TDuration; inline;
       function  ToString: string;
     public
+      class operator Implicit(const Count: THours): TDuration; inline;
+      class operator Implicit(const Count: TMinutes): TDuration; inline;
+      class operator Implicit(const Count: TSeconds): TDuration; inline;
+      class operator Implicit(const Count: TMilliseconds): TDuration; inline;
       class operator Add(const A, B: TDuration): TDuration; inline;
       class operator Subtract(const A, B: TDuration): TDuration; inline;
+      class operator Multiply(const A: TDuration; const B: Int64): TDuration; inline;
       class operator Multiply(const A: TDuration; const B: Double): TDuration; inline;
       class operator IntDivide(const A: TDuration; const B: Int64): TDuration; inline;
       class operator Negative(const A: TDuration): TDuration; inline;
@@ -247,6 +284,9 @@ type
       property  Months: TMonths read FMonths;
       property  Days: TDays read FDays;
     public
+      class operator Implicit(const Count: TYears): TPeriod; inline;
+      class operator Implicit(const Count: TMonths): TPeriod; inline;
+      class operator Implicit(const Count: TDays): TPeriod; inline;
       class operator Add(const A, B: TPeriod): TPeriod; inline;
       class operator Subtract(const A, B: TPeriod): TPeriod; inline;
       class operator Negative(const A: TPeriod): TPeriod; inline;
@@ -423,6 +463,7 @@ type
       class operator Explicit(const a: string): TDay; inline;
       class operator Explicit(const a: TDay): string; inline;
       class operator Add(const a: TDay; const b: Word): TDay; inline;
+      class operator Subtract(const a, b: TDay): Integer; inline;
       class operator Subtract(const a: TDay; const b: Word): TDay; inline;
       class operator Multiply(const a: TDay; const b: Word): TDay; inline;
       class operator IntDivide(const a: TDay; const b: Word): TDay; inline;
@@ -493,10 +534,10 @@ type
     private type
       TSequenceEnumerator = class
       private
-        FLast, FCurrent: Word;
+        FLast, FCurrent: Integer;
         function  GetCurrent: TQuarter; inline;
       public
-        constructor Create(const First, Last: TQuarterNum);
+        constructor Create(const First, Count: Integer);
         function  MoveNext: Boolean; inline;
         property  Current: TQuarter read GetCurrent;
       end;
@@ -523,6 +564,8 @@ type
       /// <summary>Creates a sequence of quarters from First to Last inclusive (for iteration).</summary>
       class function Range(const First, Last: TQuarter): TSequence; static; inline;
     public
+      procedure Parse(const Value: string);
+      function TryParse(const Value: string): Boolean;
       class operator Add(const a: TQuarter; b: Word): TQuarter; inline;
       class operator Subtract(const a, b: TQuarter): Integer; inline;
       class operator Subtract(const a: TQuarter; const b: Word): TQuarter; inline;
@@ -570,10 +613,29 @@ type
       function  GetIndex: Integer; inline;
       procedure SetIndex(const Value: Integer); inline;
       property  Index: Integer read GetIndex write SetIndex;
+    public type
+      TSequence = record
+      public type
+        TEnumerator = record
+        private
+          FIndex, FLast: Integer;
+          function GetCurrent: TQuarterOfYear;
+        public
+          function MoveNext: Boolean;
+          property Current: TQuarterOfYear read GetCurrent;
+        end;
+      private
+        FFirst, FCount: Integer;
+      public
+        constructor Create(const First, Last: TQuarterOfYear);
+        function GetEnumerator: TEnumerator;
+        property Count: Integer read FCount;
+      end;
     public
       constructor Create(const Date: System.TDateTime); overload;
       constructor Create(const Year: TYear; const Quarter: TQuarter); overload;
       /// <summary>Quarter of the current system date.</summary>
+      class function Sequence(const First, Last: TQuarterOfYear): TSequence; static;
       class function Current: TQuarterOfYear; static;
       property  Year: TYear read FYear write SetYear;
       property  Quarter: TQuarter read FQuarter write SetQuarter;
@@ -608,10 +670,10 @@ type
     private type
       TSequenceEnumerator = class
       private
-        FLast, FCurrent: Word;
+        FLast, FCurrent: Integer;
         function  GetCurrent: TMonth; inline;
       public
-        constructor Create(const First, Last: TMonthNum);
+        constructor Create(const First, Count: Integer);
         function  MoveNext: Boolean; inline;
         property  Current: TMonth read GetCurrent;
       end;
@@ -637,6 +699,10 @@ type
       /// <summary>Number of days in this month for the given year (accounts for leap-year February).</summary>
       function  Days(const Year: TYear): TDays; inline;
     public
+      procedure Parse(const Value: string); overload;
+      procedure Parse(const Value: string; const FormatSettings: TFormatSettings); overload;
+      function TryParse(const Value: string): Boolean; overload;
+      function TryParse(const Value: string; const FormatSettings: TFormatSettings): Boolean; overload;
       class operator Add(const a: TMonth; b: Word): TMonth; inline;
       class operator Subtract(const a, b: TMonth): Integer; inline;
       class operator Subtract(const a: TMonth; const b: Word): TMonth; inline;
@@ -694,25 +760,23 @@ type
         FLast: Integer;
         function  GetCurrent: TMonthOfYear; inline;
       public
-        constructor Create(const FirstMonth: TMonth; const FirstYear: TYear; const LastMonth: TMonth; const LastYear: TYear);
+        constructor Create(const First, Count: Integer);
         function  MoveNext: Boolean; inline;
         property  Current: TMonthOfYear read GetCurrent;
       end;
     public type
       TSequence = record
       private
-        FFirstYear: TYear;
-        FFirstMonth: TMonth;
-        FLastYear: TYear;
-        FLastMonth: TMonth;
-        FCount: Integer;
+        FFirst, FCount: Integer;
       public
         constructor Create(const First, Last: TMonthOfYear);
         function  GetEnumerator: TSequenceEnumerator; inline;
+        property Count: Integer read FCount;
       end;
     public
       constructor Create(const Date: System.TDateTime); overload;
       constructor Create(const Year: TYear; const Month: TMonth); overload;
+      class function Sequence(const First, Last: TMonthOfYear): TSequence; static;
       class function Current: TMonthOfYear; static;
       function  ToString: string;
       function  GetHashCode: Integer;
@@ -748,6 +812,7 @@ type
       procedure SetDay(const Value: TDay);
       procedure SetMonth(const Value: TMonth);
     public
+      constructor Create(const Month: TMonth; const Day: TDay);
       function ToString: string;
       function GetHashCode: Integer;
     public
@@ -775,7 +840,7 @@ type
         FStart, FLast: Integer;
         function  GetCurrent: Chrono.TDate; inline;
       public
-        constructor Create(const First, Last: Integer);
+        constructor Create(const First, Count: Integer);
         function  MoveNext: Boolean; inline;
         property  Current: Chrono.TDate read GetCurrent;
       end;
@@ -797,6 +862,7 @@ type
       // FDate = 0 is TDate.Zero, a special case, see the comment in Decode.
       FDate: Integer;
       // Encodes components that are already known to be valid.
+      function ShiftPeriod(const P: TPeriod; const Direction: Integer): Chrono.TDate;
       procedure EncodeValid(const Year, Month, Day: Integer); inline;
       // A date from a stamp, raising EConvertError outside 0001-01-01..9999-12-31.
       class function FromStamp(const Stamp: Int64): Chrono.TDate; static; inline;
@@ -832,6 +898,7 @@ type
       /// <summary>The date formatted with the Format mask and the names of FormatSettings as they are.</summary>
       function  Format(const Format: string; const FormatSettings: TFormatSettings): string; overload; inline;
       /// <summary>Parses a string as a date; raises EConvertError on failure.</summary>
+      function  TryParseISO(const Value: string): Boolean;
       procedure Parse(const Value: string); overload; inline;
       procedure Parse(const Value: string; const FormatSettings: TFormatSettings); overload; inline;
       /// <summary>Tries to parse a string as a date; returns False on failure (no exception).</summary>
@@ -950,6 +1017,24 @@ type
       class operator LessThanOrEqual(const a, b: Chrono.TDate) : Boolean; inline;
     end;
 
+    /// <summary>An ISO week-numbering year and week (1..52 or 53), always starting Monday.</summary>
+    TISOWeek = record
+    private
+      FYear: TYear;
+      FWeek: Word;
+      class function FirstMonday(const Year: TYear): Chrono.TDate; static;
+    public
+      constructor Create(const Year: TYear; Week: Integer);
+      class function FromDate(const Date: Chrono.TDate): TISOWeek; static;
+      function DateOf(const Day: TWeekday): Chrono.TDate;
+      property Year: TYear read FYear;
+      property Week: Word read FWeek;
+    end;
+
+    TDateISOWeekHelper = record helper for Chrono.TDate
+      function ISOWeek: TISOWeek;
+    end;
+
     TDates = type Chrono.TDate.TSequence;
 
   {$endregion}
@@ -994,6 +1079,7 @@ type
       function  ToString(const FormatSettings: TFormatSettings): string; overload; inline;
       function  Format(const Format: string): string; overload; inline;
       function  Format(const Format: string; const FormatSettings: TFormatSettings): string; overload; inline;
+      function  TryParseISO(const Value: string): Boolean;
       procedure Parse(const Value: string); overload; inline;
       procedure Parse(const Value: string; const FormatSettings: TFormatSettings); overload; inline;
       function  TryParse(const Value: string): Boolean; overload; inline;
@@ -1002,7 +1088,7 @@ type
       procedure Encode(const Hour, Minute, Second: Integer; const MSec: Integer = 0); inline;
       procedure Decode(var Hour, Min, Sec, MSec: Word); overload;
       procedure Decode(var Hour, Min, Sec: Word); overload;
-      /// <summary>The time in ISO 8601 format (HH:MM:SS).</summary>
+      /// <summary>The time in ISO 8601 format (HH:MM:SS, with .mmm for nonzero milliseconds).</summary>
       property  ISO: string read GetISO write SetISO;
       /// <summary>
       ///  The RFC 5322 (e-mail) time of day: reading returns "HH:MM:SS"; writing
@@ -1028,7 +1114,7 @@ type
       /// <summary>Midnight, 00:00:00.000 (the value of an uninitialized TTime).</summary>
       class function Zero: Chrono.TTime; static; inline;
     public
-      // Add/Subtract with THours/TMinutes/TSeconds are "named units" for readable
+      // Add/Subtract with THours/TMinutes/TSeconds/TMilliseconds are named units for readable
       // arithmetic (Time + THours(2) instead of magic millisecond numbers); a plain
       // Integer means milliseconds. All of them, and Inc/Dec, wrap around midnight.
       // Subtracting two times gives the signed TDuration between them (no wrapping).
@@ -1042,12 +1128,14 @@ type
       // Chrono.TTime(SomeDateTime). The operator to Variant is explicit for the
       // reason given at TDate's operators.
       class operator Add(const L: Chrono.TTime; R: Integer): Chrono.TTime; inline;
+      class operator Add(const L: Chrono.TTime; R: TMilliseconds): Chrono.TTime; inline;
       class operator Add(const L: Chrono.TTime; R: THours): Chrono.TTime; inline;
       class operator Add(const L: Chrono.TTime; R: TMinutes): Chrono.TTime; inline;
       class operator Add(const L: Chrono.TTime; R: TSeconds): Chrono.TTime; inline;
       class operator Add(const L: Chrono.TTime; const R: Chrono.TDuration): Chrono.TTime; inline;
       class operator Subtract(const L: Chrono.TTime; R: Integer): Chrono.TTime; inline;
       class operator Subtract(const L, R: Chrono.TTime): TDuration; inline;
+      class operator Subtract(const L: Chrono.TTime; R: TMilliseconds): Chrono.TTime; inline;
       class operator Subtract(const L: Chrono.TTime; R: THours): Chrono.TTime; inline;
       class operator Subtract(const L: Chrono.TTime; R: TMinutes): Chrono.TTime; inline;
       class operator Subtract(const L: Chrono.TTime; R: TSeconds): Chrono.TTime; inline;
@@ -1074,7 +1162,9 @@ type
       { Hours }
       class operator Explicit(const a: THours): Chrono.TTime; inline; static;
       class operator Explicit(const a: Chrono.TTime): THours; inline; static;
+      class operator Equal(const a: THours; b: Chrono.TTime): Boolean; inline; static;
       class operator Equal(const a: Chrono.TTime; b: THours): Boolean; inline; static;
+      class operator NotEqual(const a: THours; b: Chrono.TTime): Boolean; inline; static;
       class operator NotEqual(const a: Chrono.TTime; b: THours): Boolean; inline; static;
       class operator GreaterThan(const a: Chrono.TTime; b: THours): Boolean; inline; static;
       class operator GreaterThanOrEqual(const a: Chrono.TTime; b: THours): Boolean; inline; static;
@@ -1088,7 +1178,9 @@ type
       { Minutes }
       class operator Explicit(const a: Chrono.TMinutes): Chrono.TTime; inline; static;
       class operator Explicit(const a: Chrono.TTime): TMinutes; inline; static;
+      class operator Equal(const a: TMinutes; b: Chrono.TTime): Boolean; inline; static;
       class operator Equal(const a: Chrono.TTime; b: TMinutes): Boolean; inline; static;
+      class operator NotEqual(const a: TMinutes; b: Chrono.TTime): Boolean; inline; static;
       class operator NotEqual(const a: Chrono.TTime; b: TMinutes): Boolean; inline; static;
       class operator GreaterThan(const a: Chrono.TTime; b: TMinutes): Boolean; inline; static;
       class operator GreaterThanOrEqual(const a: Chrono.TTime; b: TMinutes): Boolean; inline; static;
@@ -1102,7 +1194,9 @@ type
       { Seconds }
       class operator Explicit(const a: TSeconds): Chrono.TTime; inline; static;
       class operator Explicit(const a: Chrono.TTime): TSeconds; inline; static;
+      class operator Equal(const a: TSeconds; b: Chrono.TTime): Boolean; inline; static;
       class operator Equal(const a: Chrono.TTime; b: TSeconds): Boolean; inline; static;
+      class operator NotEqual(const a: TSeconds; b: Chrono.TTime): Boolean; inline; static;
       class operator NotEqual(const a: Chrono.TTime; b: TSeconds): Boolean; inline; static;
       class operator GreaterThan(const a: Chrono.TTime; b: TSeconds): Boolean; inline; static;
       class operator GreaterThanOrEqual(const a: Chrono.TTime; b: TSeconds): Boolean; inline; static;
@@ -1116,7 +1210,9 @@ type
       { Milliseconds }
       class operator Explicit(const a: TMilliseconds): Chrono.TTime; inline; static;
       class operator Explicit(const a: Chrono.TTime): TMilliseconds; inline; static;
+      class operator Equal(const a: TMilliseconds; b: Chrono.TTime): Boolean; inline; static;
       class operator Equal(const a: Chrono.TTime; b: TMilliseconds): Boolean; inline; static;
+      class operator NotEqual(const a: TMilliseconds; b: Chrono.TTime): Boolean; inline; static;
       class operator NotEqual(const a: Chrono.TTime; b: TMilliseconds): Boolean; inline; static;
       class operator GreaterThan(const a: Chrono.TTime; b: TMilliseconds): Boolean; inline; static;
       class operator GreaterThanOrEqual(const a: Chrono.TTime; b: TMilliseconds): Boolean; inline; static;
@@ -1144,6 +1240,9 @@ type
     private
       FDate: Chrono.TDate;
       FTime: Chrono.TTime;
+      function GetISO: string;
+      procedure SetISO(const Value: string);
+      function ShiftDuration(const D: TDuration; const Direction: Integer): Chrono.TDateTime;
       procedure SetDate(const Value: Chrono.TDate); inline;
       procedure SetTime(const Value: Chrono.TTime); inline;
     public
@@ -1153,6 +1252,7 @@ type
       /// <summary>Formatted with the names of Chrono.Locale, as TDate.Format.</summary>
       function  Format(const Format: string): string; overload;
       function  Format(const Format: string; const FormatSettings: TFormatSettings): string; overload; inline;
+      function  TryParseISO(const Value: string): Boolean;
       procedure Parse(const Value: string); overload; inline;
       procedure Parse(const Value: string; const FormatSettings: TFormatSettings); overload; inline;
       function  TryParse(const Value: string): Boolean; overload; inline;
@@ -1169,6 +1269,8 @@ type
       function  Plus(const P: Chrono.TPeriod): Chrono.TDateTime; overload; inline;
       function  Minus(const D: Chrono.TDuration): Chrono.TDateTime; overload; inline;
       function  Minus(const P: Chrono.TPeriod): Chrono.TDateTime; overload; inline;
+      /// <summary>Local date and time in YYYY-MM-DDTHH:MM:SS[.mmm] form.</summary>
+      property  ISO: string read GetISO write SetISO;
       property  Date: Chrono.TDate read FDate write SetDate;
       property  Time: Chrono.TTime read FTime write SetTime;
     public
@@ -1251,13 +1353,11 @@ type
       class constructor Create;
       /// <summary>The index of a named zone in Timezones, or -1.</summary>
       class function  IndexOf(const Code: string): Integer; static;
-      /// <summary>Two decimal digits of S starting at Index as a number (00..99); False if either is not a digit. The
-      /// caller guarantees Index + 1 <= Length(S).</summary>
-      class function  TryNum(const S: string; const Index: Integer; out Value: Integer): Boolean; static;
     private
       FBias: TTimeZoneBias;
       function  GetMIME: string;
     public
+      function TryParse(const Value: string): Boolean;
       /// <summary>The time zone of the current OS settings (takes daylight saving time into account).</summary>
       class function System: TTimeZone; static;
       /// <summary>Registers or overrides a named time zone (a letter code or a name such as "UTC"/"GMT"/"Z"). Names are not case-sensitive, as in RFC 5322.
@@ -1268,8 +1368,9 @@ type
       property  MIME: string read GetMIME;
       property  Bias: TTimeZoneBias read FBias write FBias;
     public
-      class operator Explicit(const A: Chrono.TTimeZone): Chrono.TTime; inline;
-      class operator Explicit(const A: Chrono.TTime): Chrono.TTimeZone; inline;
+      /// <summary>Applies this fixed offset, carrying across day boundaries.</summary>
+      function ToUTC(const Local: Chrono.TDateTime): Chrono.TDateTime;
+      function FromUTC(const UTC: Chrono.TDateTime): Chrono.TDateTime;
       class operator Explicit(const A: Chrono.TTimeZone): string;
       class operator Explicit(const A: string): Chrono.TTimeZone;
       class operator Explicit(const A: Chrono.TTimeZone): Chrono.TTimeZoneBias; inline;
@@ -1308,7 +1409,7 @@ type
       /// <summary>
       ///  The calendar difference B - A between two dates as "years, months, days".
       ///  Example: from 2024-01-31 to 2024-03-01 it is "0 years, 1 month, 1 day".
-      ///  If B is earlier than A, all three components are negative.
+      ///  A + Between(A, B) restores B in either direction, including at month ends.
       /// </summary>
       class function Between(const A, B: Chrono.TDate): TPeriod; static;
     end;
@@ -1342,6 +1443,10 @@ type
       function  Months: TMonthOfYear.TSequence; inline;
     end;
 
+    TDayOfMonthHelper = record helper for TDayOfMonth
+      function TryAtYear(const Year: TYear; out Date: Chrono.TDate): Boolean;
+    end;
+
     TMonthHelper = record helper for TMonth
     public const
       Each: array[1..12] of TMonth = ((FMonth: 1), (FMonth: 2), (FMonth: 3), (FMonth: 4), (FMonth: 5), (FMonth: 6), (FMonth: 7), (FMonth: 8), (FMonth: 9), (FMonth: 10), (FMonth: 11), (FMonth: 12));
@@ -1360,6 +1465,8 @@ type
 
     TYearHelper = record helper for TYear
     public
+      function Months: TMonthOfYear.TSequence;
+      function Quarters: TQuarterOfYear.TSequence;
       function  First: Chrono.TDate; inline;
       function  Last: Chrono.TDate; inline;
       function  Dates: Chrono.TDate.TSequence; inline;
@@ -1445,6 +1552,7 @@ type
       function  IsWorkDay(const Date: Chrono.TDate): Boolean; virtual;
       function  IsWeekEnd(const Date: Chrono.TDate): Boolean; virtual;
       function  IsHoliday(const Date: Chrono.TDate): Boolean; virtual;
+      procedure ClearWorkDay(const Date: Chrono.TDate);
       property  Holiday[const Date: Chrono.TDate]: Boolean read GetHoliday write SetHoliday;
       /// <summary>Explicit working/non-working override for a specific date (takes precedence over the automatic IsWorkDay logic).</summary>
       property  WorkDay[const Date: Chrono.TDate]: Boolean read GetWorkDay write SetWorkDay;
@@ -1516,6 +1624,10 @@ type
     ///  names, names of date and time parts, error messages. TLocale.System until the
     ///  program assigns another one; nil restores TLocale.System.
     /// </summary>
+    /// <summary>Moves by signed working days, excluding the starting date. Nil uses DefaultCalendar.</summary>
+    class function AddWorkingDays(const Date: Chrono.TDate; Count: Integer; const Calendar: ICalendarProvider = nil): Chrono.TDate; static;
+    /// <summary>Counts all working dates in the inclusive sequence. Nil uses DefaultCalendar.</summary>
+    class function CountWorkingDays(const Dates: Chrono.TDate.TSequence; const Calendar: ICalendarProvider = nil): Integer; static;
     class property Locale: TLocale read FLocale write SetLocale;
     class function Today: Chrono.TDate; inline; static;
     class function Time: Chrono.TTime; inline; static;
@@ -1532,6 +1644,8 @@ function DefaultCalendar: Chrono.ICalendarProvider;
 procedure SetDefaultCalendar(const Value: Chrono.ICalendarProvider);
 
 implementation
+
+uses System.SysConst;
 
 const
   // Texts of a TLocale, in the order of its keys: full, genitive and short month names;
@@ -1611,17 +1725,6 @@ const
     '40', '41', '42', '43', '44', '45', '46', '47', '48', '49',
     '50', '51', '52', '53', '54', '55', '56', '57', '58', '59',
     '60'
-  );
-
-  ISO8601DateFormatSettings: TFormatSettings = (
-    DateSeparator: '-';
-    TimeSeparator: ':';
-    ShortDateFormat: 'YYYY-MM-DD';
-    LongDateFormat: 'YYYY-MM-DD';
-    ShortTimeFormat: 'HH:NN:SS';
-    LongTimeFormat: 'HH:NN:SS.ZZZ';
-    ThousandSeparator: #0;
-    DecimalSeparator: '.'
   );
 
 var
@@ -1795,11 +1898,76 @@ begin
   Result.FDay := WeekdayAt(FirstDayOfWeek.FDay, Day);
 end;
 
+class operator Chrono.TUnitCount<Tag>.Implicit(Value: Integer): TUnitCount<Tag>;
+begin
+  Result.FValue := Value;
+end;
+
+class operator Chrono.TUnitCount<Tag>.Explicit(Count: TUnitCount<Tag>): Integer;
+begin
+  Result := Count.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.Add(A, B: TUnitCount<Tag>): TUnitCount<Tag>;
+begin
+  Result.FValue := A.FValue + B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.Subtract(A, B: TUnitCount<Tag>): TUnitCount<Tag>;
+begin
+  Result.FValue := A.FValue - B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.Equal(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue = B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.NotEqual(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue <> B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.LessThan(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue < B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.LessThanOrEqual(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue <= B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.GreaterThan(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue > B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.GreaterThanOrEqual(A, B: TUnitCount<Tag>): Boolean;
+begin
+  Result := A.FValue >= B.FValue;
+end;
+
+class operator Chrono.TUnitCount<Tag>.Negative(Count: TUnitCount<Tag>): TUnitCount<Tag>;
+begin
+  Result.FValue := -Count.FValue;
+end;
+
 { Chrono.TDuration }
+
+class function Chrono.TDuration.FromMilliseconds(const Value: TMilliseconds): TDuration;
+begin
+  Result := FromMilliseconds(Int64(Value.Value));
+end;
 
 class function Chrono.TDuration.FromMilliseconds(const Value: Int64): TDuration;
 begin
   Result.FMilliseconds := Value;
+end;
+
+class function Chrono.TDuration.FromSeconds(const Value: TSeconds): TDuration;
+begin
+  Result := FromSeconds(Int64(Value.Value));
 end;
 
 class function Chrono.TDuration.FromSeconds(const Value: Int64): TDuration;
@@ -1807,14 +1975,29 @@ begin
   Result.FMilliseconds := Value * MSecsPerSec;
 end;
 
+class function Chrono.TDuration.FromMinutes(const Value: TMinutes): TDuration;
+begin
+  Result := FromMinutes(Int64(Value.Value));
+end;
+
 class function Chrono.TDuration.FromMinutes(const Value: Int64): TDuration;
 begin
   Result.FMilliseconds := Value * MSecsPerMinute;
 end;
 
+class function Chrono.TDuration.FromHours(const Value: THours): TDuration;
+begin
+  Result := FromHours(Int64(Value.Value));
+end;
+
 class function Chrono.TDuration.FromHours(const Value: Int64): TDuration;
 begin
   Result.FMilliseconds := Value * MSecsPerHour;
+end;
+
+class function Chrono.TDuration.FromDays(const Value: TDays): TDuration;
+begin
+  Result := FromDays(Int64(Value.Value));
 end;
 
 class function Chrono.TDuration.FromDays(const Value: Int64): TDuration;
@@ -1865,7 +2048,7 @@ begin
   Result := FMilliseconds / MSecsPerDay;
 end;
 
-function Chrono.TDuration.GetDays: TDays;
+function Chrono.TDuration.GetDays: Int64;
 begin
   Result := System.Abs(FMilliseconds div MSecsPerDay);
 end;
@@ -1913,12 +2096,32 @@ end;
 function Chrono.TDuration.ToString: string;
 begin
   if Days <> 0 then
-    Result := Format('%d %.2d:%.2d:%.2d.%.3d', [Days, Hours, Minutes, Seconds, Milliseconds])
+    Result := Format('%d %.2d:%.2d:%.2d.%.3d', [Days, Hours.Value, Minutes.Value, Seconds.Value, Milliseconds.Value])
   else
-    Result := Format('%.2d:%.2d:%.2d.%.3d', [Hours, Minutes, Seconds, Milliseconds]);
+    Result := Format('%.2d:%.2d:%.2d.%.3d', [Hours.Value, Minutes.Value, Seconds.Value, Milliseconds.Value]);
 
   if IsNegative then
     Result := '-' + Result;
+end;
+
+class operator Chrono.TDuration.Implicit(const Count: THours): TDuration;
+begin
+  Result := FromHours(Count);
+end;
+
+class operator Chrono.TDuration.Implicit(const Count: TMinutes): TDuration;
+begin
+  Result := FromMinutes(Count);
+end;
+
+class operator Chrono.TDuration.Implicit(const Count: TSeconds): TDuration;
+begin
+  Result := FromSeconds(Count);
+end;
+
+class operator Chrono.TDuration.Implicit(const Count: TMilliseconds): TDuration;
+begin
+  Result := FromMilliseconds(Count);
 end;
 
 class operator Chrono.TDuration.Add(const A, B: TDuration): TDuration;
@@ -1929,6 +2132,11 @@ end;
 class operator Chrono.TDuration.Subtract(const A, B: TDuration): TDuration;
 begin
   Result.FMilliseconds := A.FMilliseconds - B.FMilliseconds;
+end;
+
+class operator Chrono.TDuration.Multiply(const A: TDuration; const B: Int64): TDuration;
+begin
+  Result.FMilliseconds := A.FMilliseconds * B;
 end;
 
 class operator Chrono.TDuration.Multiply(const A: TDuration; const B: Double): TDuration;
@@ -2007,45 +2215,22 @@ end;
 
 class function Chrono.TPeriodHelper.Between(const A, B: Chrono.TDate): TPeriod;
 var
-  Sign: Integer;
-  Lo, Hi: Chrono.TDate;
-  Y, M: Integer;
-  CalcDate: Chrono.TDate;
-  Days: Integer;
+  Months: Integer;
+  Anchor: Chrono.TDate;
 begin
-  if A <= B then
+  Months := (Integer(B.Year) - Integer(A.Year)) * 12 + Integer(B.Month) - Integer(A.Month);
+  Anchor := A + TPeriod.FromMonths(Months);
+  if ((B >= A) and (Anchor > B)) or ((B < A) and (Anchor < B)) then
   begin
-    Lo := A; Hi := B; Sign := 1;
-  end
-  else
-  begin
-    Lo := B; Hi := A; Sign := -1;
+    if Anchor > B then Dec(Months) else Inc(Months);
+    Anchor := A + TPeriod.FromMonths(Months);
   end;
-
-  Y := Integer(Hi.Year) - Integer(Lo.Year);
-  M := Integer(Hi.Month) - Integer(Lo.Month);
-
-  // Preliminary month count including Y, without the day-of-month correction:
-  var TotalMonths := Y * 12 + M;
-
-  // Add TotalMonths months to Lo and check whether we overshot Hi
-  CalcDate := Lo + Chrono.TPeriod.Create(0, TotalMonths, 0);
-  if CalcDate > Hi then
-  begin
-    Dec(TotalMonths);
-    CalcDate := Lo + Chrono.TPeriod.Create(0, TotalMonths, 0);
-  end;
-
-  Days := Hi - CalcDate; // whole days of the date stamp — exact, no heuristics
-
-  Result.FYears := Sign * (TotalMonths div 12);
-  Result.FMonths := Sign * (TotalMonths mod 12);
-  Result.FDays := Sign * Days;
+  Result := TPeriod.Create(Months div 12, Months mod 12, B - Anchor);
 end;
 
 function Chrono.TPeriod.IsZero: Boolean;
 begin
-  Result := (FYears = 0) and (FMonths = 0) and (FDays = 0);
+  Result := (FYears.Value = 0) and (FMonths.Value = 0) and (FDays.Value = 0);
 end;
 
 function Chrono.TPeriod.Negate: TPeriod;
@@ -2058,13 +2243,28 @@ end;
 function Chrono.TPeriod.ToString: string;
 begin
   Result := '';
-  if FYears <> 0 then
-    Result := Result + Format('%d' + TDatePart.Year.GetShortName + ' ', [FYears]);
-  if FMonths <> 0 then
-    Result := Result + Format('%d' + TDatePart.Month.GetShortName + ' ', [FMonths]);
-  if (FDays <> 0) or (Result = '') then
-    Result := Result + Format('%d' + TDatePart.Day.GetShortName, [FDays]);
+  if FYears.Value <> 0 then
+    Result := Result + Format('%d' + TDatePart.Year.GetShortName + ' ', [FYears.Value]);
+  if FMonths.Value <> 0 then
+    Result := Result + Format('%d' + TDatePart.Month.GetShortName + ' ', [FMonths.Value]);
+  if (FDays.Value <> 0) or (Result = '') then
+    Result := Result + Format('%d' + TDatePart.Day.GetShortName, [FDays.Value]);
   Result := Trim(Result);
+end;
+
+class operator Chrono.TPeriod.Implicit(const Count: TYears): TPeriod;
+begin
+  Result := FromYears(Count);
+end;
+
+class operator Chrono.TPeriod.Implicit(const Count: TMonths): TPeriod;
+begin
+  Result := FromMonths(Count);
+end;
+
+class operator Chrono.TPeriod.Implicit(const Count: TDays): TPeriod;
+begin
+  Result := FromDays(Count);
 end;
 
 class operator Chrono.TPeriod.Add(const A, B: TPeriod): TPeriod;
@@ -2165,7 +2365,9 @@ begin
   case GetTimeZoneInformation(Info) of
     TIME_ZONE_ID_DAYLIGHT:
       Result.Bias := Info.Bias + Info.DaylightBias;
-    TIME_ZONE_ID_UNKNOWN, TIME_ZONE_ID_STANDARD:
+    TIME_ZONE_ID_STANDARD:
+      Result.Bias := Info.Bias + Info.StandardBias;
+    TIME_ZONE_ID_UNKNOWN:
       Result.Bias := Info.Bias;
     else
       Result.Bias := 0;
@@ -2205,60 +2407,73 @@ begin
     Result := '+' + S60[Abs(A.Bias) div 60] + ':' + S60[Abs(A.Bias) mod 60];
 end;
 
-class operator Chrono.TTimeZone.Explicit(const A: string): TTimeZone;
+// Callers request fields of one to four ASCII digits.
+function ReadDigits(const Text: string; Start, Count: Integer; out Value: Integer): Boolean;
+begin
+  Value := 0;
+  if (Count < 1) or (Start + Count - 1 > Length(Text)) then Exit(False);
+  for var I := Start to Start + Count - 1 do
+  begin
+    if not CharInSet(Text[I], ['0'..'9']) then Exit(False);
+    Value := Value * 10 + Ord(Text[I]) - Ord('0');
+  end;
+  Result := True;
+end;
+
+function Chrono.TTimeZone.TryParse(const Value: string): Boolean;
 var
   I, Hours, Minutes: Integer;
   Positional: Boolean;
 begin
-  // Parses three positional formats: "+HH" (3 chars), "+HHMM" (5 chars) and
-  // "+HH:MM" (6 chars, colon checked at position 4), sign first and digits only.
-  // A positional offset must have minutes 00..59 and stay within 24 hours,
-  // otherwise EConvertError. A string that is not a positional offset by
-  // length/content falls through to the named-zone lookup (the Timezones
-  // registry) and raises EConvertError if the name is not found there either.
-  // An empty string means UTC.
+  // Positional offsets take the forms +HH, +HHMM or +HH:MM.
   Hours := 0;
   Minutes := 0;
   Positional := False;
-  if (Length(A) > 0) and ((A[1] = '+') or (A[1] = '-')) then
-    case Length(A) of
+  if (Length(Value) > 0) and ((Value[1] = '+') or (Value[1] = '-')) then
+    case Length(Value) of
       3: //+HH
-        Positional := TryNum(A, 2, Hours);
+        Positional := ReadDigits(Value, 2, 2, Hours);
       5: //+HHMM
-        Positional := TryNum(A, 2, Hours) and TryNum(A, 4, Minutes);
+        Positional := ReadDigits(Value, 2, 2, Hours) and ReadDigits(Value, 4, 2, Minutes);
       6: //+HH:MM
-        Positional := (A[4] = ':') and TryNum(A, 2, Hours) and TryNum(A, 5, Minutes);
+        Positional := (Value[4] = ':') and ReadDigits(Value, 2, 2, Hours) and ReadDigits(Value, 5, 2, Minutes);
     end;
-  if Length(A) = 0 then
-    Exit(TTimeZone(0));
+  if Length(Value) = 0 then
+  begin
+    FBias := 0;
+    Exit(True);
+  end;
 
   if Positional then
   begin
     if (Minutes > 59) or (Hours * 60 + Minutes > MinsPerDay) then
-      raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(Chrono.TLocale.TError.InvalidTimeZone), [A]);
-    if A[1] = '+' then
-      Exit(TTimeZone(-(Hours * 60 + Minutes)))
-    else
-      Exit(TTimeZone(Hours * 60 + Minutes));
+      Exit(False);
+    FBias := Hours * 60 + Minutes;
+    if Value[1] = '+' then FBias := -FBias;
+    Exit(True);
   end;
 
-  I := IndexOf(A);
+  I := IndexOf(Value);
   if I < 0 then
-    raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(Chrono.TLocale.TError.InvalidTimeZone), [A]);
-  Result.FBias := Timezones[I].Bias;
+    Exit(False);
+  FBias := Timezones[I].Bias;
+  Result := True;
 end;
 
-class operator Chrono.TTimeZone.Explicit(const A: TTimeZone): Chrono.TTime;
+class operator Chrono.TTimeZone.Explicit(const A: string): TTimeZone;
 begin
-  Result.Encode(A.Bias div 60, A.Bias mod 60, 0);
+  if not Result.TryParse(A) then
+    raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(TLocale.TError.InvalidTimeZone), [A]);
 end;
 
-class operator Chrono.TTimeZone.Explicit(const A: Chrono.TTime): TTimeZone;
-var
-  H, M, S: Word;
+function Chrono.TTimeZone.ToUTC(const Local: Chrono.TDateTime): Chrono.TDateTime;
 begin
-  A.Decode(H, M, S);
-  Result.FBias := H * 60 + M;
+  Result := Local + TDuration.FromMinutes(Bias);
+end;
+
+function Chrono.TTimeZone.FromUTC(const UTC: Chrono.TDateTime): Chrono.TDateTime;
+begin
+  Result := UTC - TDuration.FromMinutes(Bias);
 end;
 
 class operator Chrono.TTimeZone.Explicit(const A: Chrono.TTimeZone): TTimeZoneBias;
@@ -2269,15 +2484,6 @@ end;
 class operator Chrono.TTimeZone.Explicit(const A: TTimeZoneBias): Chrono.TTimeZone;
 begin
   Result.Bias := A;
-end;
-
-class function Chrono.TTimeZone.TryNum(const S: string; const Index: Integer; out Value: Integer): Boolean;
-begin
-  Result := (S[Index] >= '0') and (S[Index] <= '9') and (S[Index + 1] >= '0') and (S[Index + 1] <= '9');
-  if Result then
-    Value := (Ord(S[Index]) - Ord('0')) * 10 + (Ord(S[Index + 1]) - Ord('0'))
-  else
-    Value := 0;
 end;
 
 class operator Chrono.TTimeZone.Subtract(const L, R: Chrono.TTimeZone): TMinutes;
@@ -2454,47 +2660,40 @@ begin
   Result := a.FDate <= b.FDate;
 end;
 
-class operator Chrono.TDate.Add(const a: Chrono.TDate; const b: Chrono.TPeriod): Chrono.TDate;
+function Chrono.TDate.ShiftPeriod(const P: TPeriod; const Direction: Integer): Chrono.TDate;
 var
-  TotalMonths, NewYear, NewMonth, MaxDay: Integer;
   Y, M, D: Word;
+  MonthIndex: Int64;
+  TargetYear, TargetMonth, LastDay: Integer;
 begin
-  a.Decode(Y, M, D);
-
-  // Normalize year+month into a single linear month index, add B.Months,
-  // then split back into (year, month) carrying over 12.
-  TotalMonths := Integer(Y) * 12 + (Integer(M) - 1) + b.Months;
-  NewYear := TotalMonths div 12;
-  NewMonth := TotalMonths mod 12;
-  if NewMonth < 0 then
-  begin
-    Inc(NewMonth, 12);
-    Dec(NewYear);
-  end;
-  Inc(NewMonth); // back to the 1..12 range
-
-  NewYear := NewYear + b.Years; // NewYear already includes the month carry; now add the period's years
-  if (NewYear < Chrono.MinYear) or (NewYear > Chrono.MaxYear) then
+  Decode(Y, M, D);
+  MonthIndex := Int64(Y) * 12 + M - 1 +
+    Direction * (Int64(P.Years.Value) * 12 + P.Months.Value);
+  if (MonthIndex < Chrono.MinYear * 12) or (MonthIndex >= (Chrono.MaxYear + 1) * 12) then
     Chrono.ErrorDateRange;
+  TargetYear := MonthIndex div 12;
+  TargetMonth := MonthIndex mod 12 + 1;
+  LastDay := Chrono.DaysInMonth(TargetYear, TargetMonth);
+  if D > LastDay then D := LastDay;
+  Result.EncodeValid(TargetYear, TargetMonth, D);
+  Result := FromStamp(Result.FDate + Int64(Direction) * P.Days.Value);
+end;
 
-  // Clamp the day if the new month is shorter (same as SetMonth)
-  MaxDay := Chrono.DaysInMonth(NewYear, NewMonth);
-  if D > MaxDay then
-    D := MaxDay;
-
-  Result.EncodeValid(NewYear, NewMonth, D);
-  Result := Result + b.Days;
+class operator Chrono.TDate.Add(const a: Chrono.TDate; const b: Chrono.TPeriod): Chrono.TDate;
+begin
+  Result := a.ShiftPeriod(b, 1);
 end;
 
 class operator Chrono.TDate.Subtract(const A: Chrono.TDate; const B: Chrono.TPeriod): Chrono.TDate;
 begin
-  Result := A + B.Negate;
+  Result := A.ShiftPeriod(B, -1);
 end;
 
 class function Chrono.TDate.Range(const First, Last: Chrono.TDate): TArray<Chrono.TDate>;
 var
   D, I: Integer;
 begin
+  if Last < First then Exit(nil);
   SetLength(Result, Last - First + 1);
   I := 0;
   for D := Integer(First) to Integer(Last) do
@@ -2544,9 +2743,19 @@ begin
   Result := System.SysUtils.Format('%.4d-%.2d-%.2d', [Y, M, D]);
 end;
 
+function Chrono.TDate.TryParseISO(const Value: string): Boolean;
+var
+  Y, M, D: Integer;
+begin
+  Result := (Length(Value) = 10) and (Value[5] = '-') and (Value[8] = '-') and
+    ReadDigits(Value, 1, 4, Y) and ReadDigits(Value, 6, 2, M) and
+    ReadDigits(Value, 9, 2, D) and IsValid(Y, M, D);
+  if Result then EncodeValid(Y, M, D);
+end;
+
 procedure Chrono.TDate.SetISO(const Value: string);
 begin
-  Parse(Value, ISO8601DateFormatSettings);
+  if not TryParseISO(Value) then raise EConvertError.CreateFmt(SInvalidDate, [Value]);
 end;
 
 procedure Chrono.TDate.Decode(var Year, Month, Day: Word);
@@ -2774,8 +2983,12 @@ end;
 
 procedure Chrono.TDate.SetMonthOfYear(const Value: TMonthOfYear);
 begin
-  Year := Value.Year;
-  Month := Value.Month;
+  var Y := Chrono.CheckedYear(Value.Year.FYear);
+  var M := Chrono.CheckedMonth(Value.Month.FMonth);
+  var D := Day.FDay;
+  var LastDay := Chrono.DaysInMonth(Y, M);
+  if D > LastDay then D := LastDay;
+  Encode(Y, M, D);
 end;
 
 function Chrono.TDate.StartOfWeek: Chrono.TDate;
@@ -3023,32 +3236,42 @@ end;
 
 class operator Chrono.TTime.Add(const L: Chrono.TTime; R: TSeconds): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime + Int64(R) * MSecsPerSec);
+  Result := Wrap(L.FTime + Int64(R.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.Add(const L: Chrono.TTime; R: TMinutes): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime + Int64(R) * MSecsPerMinute);
+  Result := Wrap(L.FTime + Int64(R.Value) * MSecsPerMinute);
+end;
+
+class operator Chrono.TTime.Add(const L: Chrono.TTime; R: TMilliseconds): Chrono.TTime;
+begin
+  Result := L + R.Value;
 end;
 
 class operator Chrono.TTime.Add(const L: Chrono.TTime; R: THours): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime + Int64(R) * MSecsPerHour);
+  Result := Wrap(L.FTime + Int64(R.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.Subtract(const L: Chrono.TTime; R: TSeconds): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime - Int64(R) * MSecsPerSec);
+  Result := Wrap(L.FTime - Int64(R.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.Subtract(const L: Chrono.TTime; R: TMinutes): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime - Int64(R) * MSecsPerMinute);
+  Result := Wrap(L.FTime - Int64(R.Value) * MSecsPerMinute);
+end;
+
+class operator Chrono.TTime.Subtract(const L: Chrono.TTime; R: TMilliseconds): Chrono.TTime;
+begin
+  Result := L - R.Value;
 end;
 
 class operator Chrono.TTime.Subtract(const L: Chrono.TTime; R: THours): Chrono.TTime;
 begin
-  Result := Wrap(L.FTime - Int64(R) * MSecsPerHour);
+  Result := Wrap(L.FTime - Int64(R.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.Dec(const a: Chrono.TTime): Chrono.TTime;
@@ -3149,7 +3372,7 @@ end;
 
 class operator Chrono.TTime.Explicit(const a: THours): Chrono.TTime;
 begin
-  Result := FromMSecs(Int64(a) * MSecsPerHour);
+  Result := FromMSecs(Int64(a.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.Explicit(const a: Chrono.TTime): THours;
@@ -3157,54 +3380,64 @@ begin
   Result := a.FTime div MSecsPerHour;
 end;
 
+class operator Chrono.TTime.Equal(const a: THours; b: Chrono.TTime): Boolean;
+begin
+  Result := b = a;
+end;
+
 class operator Chrono.TTime.Equal(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime = (b * MSecsPerHour);
+  Result := a.FTime = (Int64(b.Value) * MSecsPerHour);
+end;
+
+class operator Chrono.TTime.NotEqual(const a: THours; b: Chrono.TTime): Boolean;
+begin
+  Result := b <> a;
 end;
 
 class operator Chrono.TTime.NotEqual(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime <> (b * MSecsPerHour);
+  Result := a.FTime <> (Int64(b.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime > (b * MSecsPerHour);
+  Result := a.FTime > (Int64(b.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: THours; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerHour) > b.FTime;
+  Result := (Int64(a.Value) * MSecsPerHour) > b.FTime;
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime >= (b * MSecsPerHour);
+  Result := a.FTime >= (Int64(b.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: THours; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerHour) >= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerHour) >= b.FTime;
 end;
 
 class operator Chrono.TTime.LessThan(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime < (b * MSecsPerHour);
+  Result := a.FTime < (Int64(b.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.LessThan(const a: THours; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerHour) < b.FTime;
+  Result := (Int64(a.Value) * MSecsPerHour) < b.FTime;
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: Chrono.TTime; b: THours): Boolean;
 begin
-  Result := a.FTime <= (b * MSecsPerHour);
+  Result := a.FTime <= (Int64(b.Value) * MSecsPerHour);
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: THours; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerHour) <= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerHour) <= b.FTime;
 end;
 
 {$endregion}
@@ -3213,7 +3446,7 @@ end;
 
 class operator Chrono.TTime.Explicit(const a: TMinutes): Chrono.TTime;
 begin
-  Result := FromMSecs(Int64(a) * MSecsPerMinute);
+  Result := FromMSecs(Int64(a.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.Explicit(const a: Chrono.TTime): TMinutes;
@@ -3221,54 +3454,64 @@ begin
   Result := a.FTime div MSecsPerMinute;
 end;
 
+class operator Chrono.TTime.Equal(const a: TMinutes; b: Chrono.TTime): Boolean;
+begin
+  Result := b = a;
+end;
+
 class operator Chrono.TTime.Equal(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime = (b * MSecsPerMinute);
+  Result := a.FTime = (Int64(b.Value) * MSecsPerMinute);
+end;
+
+class operator Chrono.TTime.NotEqual(const a: TMinutes; b: Chrono.TTime): Boolean;
+begin
+  Result := b <> a;
 end;
 
 class operator Chrono.TTime.NotEqual(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime <> (b * MSecsPerMinute);
+  Result := a.FTime <> (Int64(b.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime > (b * MSecsPerMinute);
+  Result := a.FTime > (Int64(b.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: TMinutes; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerMinute) > b.FTime;
+  Result := (Int64(a.Value) * MSecsPerMinute) > b.FTime;
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime >= (b * MSecsPerMinute);
+  Result := a.FTime >= (Int64(b.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: TMinutes; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerMinute) >= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerMinute) >= b.FTime;
 end;
 
 class operator Chrono.TTime.LessThan(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime < (b * MSecsPerMinute);
+  Result := a.FTime < (Int64(b.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.LessThan(const a: TMinutes; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerMinute) < b.FTime;
+  Result := (Int64(a.Value) * MSecsPerMinute) < b.FTime;
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: Chrono.TTime; b: TMinutes): Boolean;
 begin
-  Result := a.FTime <= (b * MSecsPerMinute);
+  Result := a.FTime <= (Int64(b.Value) * MSecsPerMinute);
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: TMinutes; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerMinute) <= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerMinute) <= b.FTime;
 end;
 
 {$endregion}
@@ -3277,7 +3520,7 @@ end;
 
 class operator Chrono.TTime.Explicit(const a: TSeconds): Chrono.TTime;
 begin
-  Result := FromMSecs(Int64(a) * MSecsPerSec);
+  Result := FromMSecs(Int64(a.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.Explicit(const a: Chrono.TTime): TSeconds;
@@ -3285,54 +3528,64 @@ begin
   Result := a.FTime div MSecsPerSec;
 end;
 
+class operator Chrono.TTime.Equal(const a: TSeconds; b: Chrono.TTime): Boolean;
+begin
+  Result := b = a;
+end;
+
 class operator Chrono.TTime.Equal(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime = (b * MSecsPerSec);
+  Result := a.FTime = (Int64(b.Value) * MSecsPerSec);
+end;
+
+class operator Chrono.TTime.NotEqual(const a: TSeconds; b: Chrono.TTime): Boolean;
+begin
+  Result := b <> a;
 end;
 
 class operator Chrono.TTime.NotEqual(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime <> (b * MSecsPerSec);
+  Result := a.FTime <> (Int64(b.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime > (b * MSecsPerSec);
+  Result := a.FTime > (Int64(b.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: TSeconds; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerSec) > b.FTime;
+  Result := (Int64(a.Value) * MSecsPerSec) > b.FTime;
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime >= (b * MSecsPerSec);
+  Result := a.FTime >= (Int64(b.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: TSeconds; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerSec) >= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerSec) >= b.FTime;
 end;
 
 class operator Chrono.TTime.LessThan(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime < (b * MSecsPerSec);
+  Result := a.FTime < (Int64(b.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.LessThan(const a: TSeconds; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerSec) < b.FTime;
+  Result := (Int64(a.Value) * MSecsPerSec) < b.FTime;
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: Chrono.TTime; b: TSeconds): Boolean;
 begin
-  Result := a.FTime <= (b * MSecsPerSec);
+  Result := a.FTime <= (Int64(b.Value) * MSecsPerSec);
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: TSeconds; b: Chrono.TTime): Boolean;
 begin
-  Result := (a * MSecsPerSec) <= b.FTime;
+  Result := (Int64(a.Value) * MSecsPerSec) <= b.FTime;
 end;
 
 {$endregion}
@@ -3341,7 +3594,7 @@ end;
 
 class operator Chrono.TTime.Explicit(const a: TMilliseconds): Chrono.TTime;
 begin
-  Result := FromMSecs(a);
+  Result := FromMSecs(a.Value);
 end;
 
 class operator Chrono.TTime.Explicit(const a: Chrono.TTime): TMilliseconds;
@@ -3349,66 +3602,102 @@ begin
   Result := a.FTime;
 end;
 
+class operator Chrono.TTime.Equal(const a: TMilliseconds; b: Chrono.TTime): Boolean;
+begin
+  Result := b = a;
+end;
+
 class operator Chrono.TTime.Equal(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime = b;
+  Result := a.FTime = b.Value;
+end;
+
+class operator Chrono.TTime.NotEqual(const a: TMilliseconds; b: Chrono.TTime): Boolean;
+begin
+  Result := b <> a;
 end;
 
 class operator Chrono.TTime.NotEqual(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime <> b;
+  Result := a.FTime <> b.Value;
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime > b;
+  Result := a.FTime > b.Value;
 end;
 
 class operator Chrono.TTime.GreaterThan(const a: TMilliseconds; b: Chrono.TTime): Boolean;
 begin
-  Result := a > b.FTime;
+  Result := a.Value > b.FTime;
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime >= b;
+  Result := a.FTime >= b.Value;
 end;
 
 class operator Chrono.TTime.GreaterThanOrEqual(const a: TMilliseconds; b: Chrono.TTime): Boolean;
 begin
-  Result := a >= b.FTime;
+  Result := a.Value >= b.FTime;
 end;
 
 class operator Chrono.TTime.LessThan(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime < b;
+  Result := a.FTime < b.Value;
 end;
 
 class operator Chrono.TTime.LessThan(const a: TMilliseconds; b: Chrono.TTime): Boolean;
 begin
-  Result := a < b.FTime;
+  Result := a.Value < b.FTime;
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: Chrono.TTime; b: TMilliseconds): Boolean;
 begin
-  Result := a.FTime <= b;
+  Result := a.FTime <= b.Value;
 end;
 
 class operator Chrono.TTime.LessThanOrEqual(const a: TMilliseconds; b: Chrono.TTime): Boolean;
 begin
-  Result := a <= b.FTime;
+  Result := a.Value <= b.FTime;
 end;
 
 {$endregion}
 
 function Chrono.TTime.GetISO: string;
 begin
-  Result := FormatDateTime('HH:NN:SS', Self);
+  Result := GetMIME;
+  if Millisecond <> 0 then
+    Result := Result + System.SysUtils.Format('.%.3d', [Millisecond]);
+end;
+
+function Chrono.TTime.TryParseISO(const Value: string): Boolean;
+var
+  H, M, S, MS, FractionDigits: Integer;
+begin
+  MS := 0;
+  FractionDigits := Length(Value) - 9;
+  Result := (Length(Value) = 8) or ((FractionDigits >= 1) and (FractionDigits <= 3));
+  if not Result then Exit;
+  Result := (Value[3] = ':') and (Value[6] = ':') and ReadDigits(Value, 1, 2, H)
+    and ReadDigits(Value, 4, 2, M) and ReadDigits(Value, 7, 2, S);
+  if not Result then Exit;
+  if FractionDigits > 0 then
+  begin
+    Result := (Value[9] = '.') and ReadDigits(Value, 10, FractionDigits, MS);
+    if not Result then Exit;
+    case FractionDigits of
+      1: MS := MS * 100;
+      2: MS := MS * 10;
+    end;
+  end;
+  Result := IsValid(H, M, S, MS);
+  if Result then Encode(H, M, S, MS);
 end;
 
 procedure Chrono.TTime.SetISO(const Value: string);
 begin
-  Parse(Value, ISO8601DateFormatSettings);
+  if not TryParseISO(Value) then raise EConvertError.CreateFmt(SInvalidTime, [Value]);
 end;
 
 function Chrono.TTime.GetMIME: string;
@@ -3421,41 +3710,33 @@ end;
 
 procedure Chrono.TTime.SetMIME(const Value: string);
 var
-  pm, am: Integer;
-  Src: string;
   H, M, S: Integer;
-begin
-  // Parses three formats in one function: "HH[:MM[:SS]][ AM|PM]".
-  // Steps: cut off the AM/PM suffix (if any), split the rest by ':' into 1-3
-  // parts, then adjust the hour for AM/PM AFTER parsing (12 AM -> hour 0,
-  // X PM with X < 12 -> X + 12 — the classic 12-hour clock rule). Out-of-range
-  // numbers raise EConvertError in Encode, but a part that is not a number at
-  // all is silently read as 0 by StrToIntDef, so validate untrusted input yourself.
+  Text, Suffix: string;
+  Parts: TArray<string>;
 
-  Src := UpperCase(Value);
-  pm := Pos('PM', Src);
-  am := Pos('AM', Src);
-
-  if pm > 0 then
-    Src := Copy(Src, 1, pm - 1)
-  else if am > 0 then
-    Src := Copy(Src, 1, am - 1);
-  Src := Trim(Src);
-
-  var Parts := Src.Split([':']);
-  case Length(Parts) of
-    1: begin H := StrToIntDef(Parts[0], 0); M := 0; S := 0; end;
-    2: begin H := StrToIntDef(Parts[0], 0); M := StrToIntDef(Parts[1], 0); S := 0; end;
-    3: begin H := StrToIntDef(Parts[0], 0); M := StrToIntDef(Parts[1], 0); S := StrToIntDef(Parts[2], 0); end;
-  else
-    begin H := 0; M := 0; S := 0; end;
+  function Part(Index: Integer): Integer;
+  begin
+    if Index >= Length(Parts) then Exit(0);
+    if (Length(Parts[Index]) > 2) or not ReadDigits(Parts[Index], 1, Length(Parts[Index]), Result) then
+      raise EConvertError.CreateFmt(SInvalidTime, [Value]);
   end;
 
-  if (pm > 0) and (H < 12) then
-    H := H + 12
-  else if (am > 0) and (H = 12) then
-    H := 0;
-
+begin
+  Text := Trim(Value);
+  Suffix := UpperCase(Copy(Text, Length(Text) - 1, 2));
+  if (Suffix = 'AM') or (Suffix = 'PM') then
+    Text := TrimRight(Copy(Text, 1, Length(Text) - 2));
+  Parts := Text.Split([':']);
+  if (Text = '') or (Length(Parts) > 3) then raise EConvertError.CreateFmt(SInvalidTime, [Value]);
+  H := Part(0);
+  M := Part(1);
+  S := Part(2);
+  if (Suffix = 'AM') or (Suffix = 'PM') then
+  begin
+    if (H < 1) or (H > 12) then raise EConvertError.CreateFmt(SInvalidTime, [Value]);
+    H := H mod 12;
+    if Suffix = 'PM' then Inc(H, 12);
+  end;
   Encode(H, M, S);
 end;
 
@@ -3924,12 +4205,17 @@ begin
   Result := Chrono.TDate.Sequence(First, Last);
 end;
 
+function InclusiveCount(First, Last: Integer): Integer; inline;
+begin
+  if First <= Last then Result := Last - First + 1 else Result := 0;
+end;
+
 { Chrono.TQuarter.TSequenceEnumerator }
 
-constructor Chrono.TQuarter.TSequenceEnumerator.Create(const First, Last: TQuarterNum);
+constructor Chrono.TQuarter.TSequenceEnumerator.Create(const First, Count: Integer);
 begin
   FCurrent := First - 1;
-  FLast := Last;
+  FLast := First - 1 + Count;
 end;
 
 function Chrono.TQuarter.TSequenceEnumerator.GetCurrent: Chrono.TQuarter;
@@ -3949,44 +4235,36 @@ constructor Chrono.TQuarter.TSequence.Create(const First, Last: Chrono.TQuarter)
 begin
   FFirst := First.FQuarter;
   FLast := Last.FQuarter;
-  FCount := FLast - FFirst + 1;
+  FCount := InclusiveCount(FFirst, FLast);
 end;
 
 function Chrono.TQuarter.TSequence.GetEnumerator: TSequenceEnumerator;
 begin
-  Result := Chrono.TQuarter.TSequenceEnumerator.Create(FFirst, FLast);
+  Result := Chrono.TQuarter.TSequenceEnumerator.Create(FFirst, FCount);
 end;
 
 { Chrono.TQuarter }
 
-class operator Chrono.TQuarter.Explicit(const a: string): Chrono.TQuarter;
-var
-  L: Integer;
+function Chrono.TQuarter.TryParse(const Value: string): Boolean;
 begin
-  L := Length(a);
-  if L > 0 then
-  begin
-    case a[1] of
-      '1':   Exit(Quarter1);
-      '2':   Exit(Quarter2);
-      '3':   Exit(Quarter3);
-      '4':   Exit(Quarter4);
-      #$2160: Exit(Quarter1);
-      #$2161: Exit(Quarter2);
-      #$2162: Exit(Quarter3);
-      #$2163: Exit(Quarter4);
-      'I': if (L > 2) and (a[2] = 'I') and (a[3] = 'I') then
-             Exit(Quarter3)
-           else if (L > 1) and (a[2] = 'I') then
-             Exit(Quarter2)
-           else if (L > 1) and (a[2] = 'V') then
-             Exit(Quarter4)
-           else
-             Exit(Quarter1);
+  for var I := Low(TQuarterNum) to High(TQuarterNum) do
+    if (Value = Roman[I]) or (Value = Arabic[I]) or (Value = Unicode[I]) then
+    begin
+      FQuarter := I;
+      Exit(True);
     end;
-  end;
+  Result := False;
+end;
 
-  raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(Chrono.TLocale.TError.InvalidQuarter), [a]);
+procedure Chrono.TQuarter.Parse(const Value: string);
+begin
+  if not TryParse(Value) then
+    raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(TLocale.TError.InvalidQuarter), [Value]);
+end;
+
+class operator Chrono.TQuarter.Explicit(const a: string): Chrono.TQuarter;
+begin
+  Result.Parse(a);
 end;
 
 class operator Chrono.TQuarter.Explicit(const a: Chrono.TQuarter): string;
@@ -4100,6 +4378,7 @@ end;
 
 function Chrono.TQuarterSequenceHelper.Months: Chrono.TMonth.TSequence;
 begin
+  if Count = 0 then Exit(Default(TMonth.TSequence));
   Result := TMonth.TSequence.Create(First.First, Last.Last);
 end;
 
@@ -4204,6 +4483,49 @@ begin
   FYear.FYear := Chrono.CheckedYear(Value.FYear);
 end;
 
+constructor Chrono.TQuarterOfYear.TSequence.Create(const First, Last: TQuarterOfYear);
+begin
+  FFirst := First.Index;
+  FCount := InclusiveCount(FFirst, Last.Index);
+end;
+
+function Chrono.TQuarterOfYear.TSequence.GetEnumerator: TEnumerator;
+begin
+  Result.FIndex := FFirst - 1;
+  Result.FLast := Result.FIndex + FCount;
+end;
+
+function Chrono.TQuarterOfYear.TSequence.TEnumerator.MoveNext: Boolean;
+begin
+  Inc(FIndex);
+  Result := FIndex <= FLast;
+end;
+
+function Chrono.TQuarterOfYear.TSequence.TEnumerator.GetCurrent: TQuarterOfYear;
+begin
+  Result.Index := FIndex;
+end;
+
+class function Chrono.TQuarterOfYear.Sequence(const First, Last: TQuarterOfYear): TSequence;
+begin
+  Result := TSequence.Create(First, Last);
+end;
+
+class function Chrono.TMonthOfYear.Sequence(const First, Last: TMonthOfYear): TSequence;
+begin
+  Result := TSequence.Create(First, Last);
+end;
+
+function Chrono.TYearHelper.Months: TMonthOfYear.TSequence;
+begin
+  Result := TMonthOfYear.Sequence(TMonthOfYear.Create(Self, January), TMonthOfYear.Create(Self, December));
+end;
+
+function Chrono.TYearHelper.Quarters: TQuarterOfYear.TSequence;
+begin
+  Result := TQuarterOfYear.Sequence(TQuarterOfYear.Create(Self, Quarter1), TQuarterOfYear.Create(Self, Quarter4));
+end;
+
 { Chrono.TQuarterOfYearHelper }
 
 function Chrono.TQuarterOfYearHelper.First: Chrono.TMonthOfYear;
@@ -4228,10 +4550,10 @@ end;
 
 { Chrono.TMonth.TSequenceEnumerator }
 
-constructor Chrono.TMonth.TSequenceEnumerator.Create(const First, Last: TMonthNum);
+constructor Chrono.TMonth.TSequenceEnumerator.Create(const First, Count: Integer);
 begin
   FCurrent := First - 1;
-  FLast := Last;
+  FLast := First - 1 + Count;
 end;
 
 function Chrono.TMonth.TSequenceEnumerator.GetCurrent: TMonth;
@@ -4251,12 +4573,12 @@ constructor Chrono.TMonth.TSequence.Create(const First, Last: TMonth);
 begin
   FFirst := First.FMonth;
   FLast := Last.FMonth;
-  FCount := FLast - FFirst + 1;
+  FCount := InclusiveCount(FFirst, FLast);
 end;
 
 function Chrono.TMonth.TSequence.GetEnumerator: TSequenceEnumerator;
 begin
-  Result := TMonth.TSequenceEnumerator.Create(FFirst, FLast);
+  Result := TMonth.TSequenceEnumerator.Create(FFirst, FCount);
 end;
 
 { Chrono.TMonth }
@@ -4281,21 +4603,46 @@ begin
   Result := Chrono.FLocale.MonthName(a.FMonth);
 end;
 
-class operator Chrono.TMonth.Explicit(const a: string): Chrono.TMonth;
-var
-  Locale: Chrono.TLocale;
-  I: Chrono.TMonthNum;
+function Chrono.TMonth.TryParse(const Value: string): Boolean;
 begin
-  Locale := Chrono.FLocale;
-  for I := Low(Chrono.TMonthNum) to High(Chrono.TMonthNum) do
-    if AnsiSameText(Locale.MonthName(I), a) or AnsiSameText(Locale.GenitiveMonthName(I), a)
-      or AnsiSameText(Locale.ShortMonthName(I), a) then
+  var Locale := Chrono.FLocale;
+  for var I := Low(TMonthNum) to High(TMonthNum) do
+    if AnsiSameText(Locale.MonthName(I), Value) or AnsiSameText(Locale.GenitiveMonthName(I), Value)
+      or AnsiSameText(Locale.ShortMonthName(I), Value) then
     begin
-      Result.FMonth := I;
-      Exit;
+      FMonth := I;
+      Exit(True);
     end;
+  Result := False;
+end;
 
-  raise EConvertError.CreateFmt(Locale.ErrorText(Chrono.TLocale.TError.InvalidMonthName), [a]);
+function Chrono.TMonth.TryParse(const Value: string; const FormatSettings: TFormatSettings): Boolean;
+begin
+  for var I := Low(TMonthNum) to High(TMonthNum) do
+    if AnsiSameText(FormatSettings.LongMonthNames[I], Value) or
+       AnsiSameText(FormatSettings.ShortMonthNames[I], Value) then
+    begin
+      FMonth := I;
+      Exit(True);
+    end;
+  Result := False;
+end;
+
+procedure Chrono.TMonth.Parse(const Value: string; const FormatSettings: TFormatSettings);
+begin
+  if not TryParse(Value, FormatSettings) then
+    raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(TLocale.TError.InvalidMonthName), [Value]);
+end;
+
+procedure Chrono.TMonth.Parse(const Value: string);
+begin
+  if not TryParse(Value) then
+    raise EConvertError.CreateFmt(Chrono.FLocale.ErrorText(TLocale.TError.InvalidMonthName), [Value]);
+end;
+
+class operator Chrono.TMonth.Explicit(const a: string): Chrono.TMonth;
+begin
+  Result.Parse(a);
 end;
 
 class operator Chrono.TMonth.Equal(const a, b: Chrono.TMonth): Boolean;
@@ -4451,6 +4798,11 @@ end;
 class operator Chrono.TDay.Add(const a: Chrono.TDay; const b: Word): Chrono.TDay;
 begin
   Result.FDay := Chrono.CheckedDay(Integer(a.FDay) + b);
+end;
+
+class operator Chrono.TDay.Subtract(const a, b: TDay): Integer;
+begin
+  Result := Integer(a.FDay) - b.FDay;
 end;
 
 class operator Chrono.TDay.Subtract(const a: Chrono.TDay; const b: Word): Chrono.TDay;
@@ -4633,30 +4985,34 @@ begin
   Result := TimeStampToDateTime(TTimeStamp(a));
 end;
 
-class operator Chrono.TDateTime.Add(const A: Chrono.TDateTime; const B: Chrono.TDuration): Chrono.TDateTime;
+function Chrono.TDateTime.ShiftDuration(const D: TDuration; const Direction: Integer): Chrono.TDateTime;
 var
-  TotalMSec: Int64;
-  DaysDelta: Integer;
-  NewTimeMSec: Int64;
+  Stamp, TimeOfDay: Int64;
 begin
-  // Add the duration to the time of day (in ms) and carry whole days over to
-  // the date — this handles crossing midnight correctly in both directions.
-  TotalMSec := Integer(A.Time) + B.TotalMilliseconds;
-  DaysDelta := Integer(TotalMSec div MSecsPerDay);
-  NewTimeMSec := TotalMSec mod MSecsPerDay;
-  if NewTimeMSec < 0 then
+  Stamp := Int64(Integer(Date)) + Direction * (D.TotalMilliseconds div MSecsPerDay);
+  TimeOfDay := Integer(Time) + Direction * (D.TotalMilliseconds mod MSecsPerDay);
+  if TimeOfDay < 0 then
   begin
-    Inc(NewTimeMSec, MSecsPerDay);
-    Dec(DaysDelta);
+    Dec(Stamp);
+    Inc(TimeOfDay, MSecsPerDay);
+  end
+  else if TimeOfDay >= MSecsPerDay then
+  begin
+    Inc(Stamp);
+    Dec(TimeOfDay, MSecsPerDay);
   end;
+  Result.FDate := Chrono.TDate.FromStamp(Stamp);
+  Result.FTime.FTime := TimeOfDay;
+end;
 
-  Result.Date := A.Date + DaysDelta;
-  Result.Time := Chrono.TTime(Integer(NewTimeMSec));
+class operator Chrono.TDateTime.Add(const A: Chrono.TDateTime; const B: Chrono.TDuration): Chrono.TDateTime;
+begin
+  Result := A.ShiftDuration(B, 1);
 end;
 
 class operator Chrono.TDateTime.Subtract(const A: Chrono.TDateTime; const B: Chrono.TDuration): Chrono.TDateTime;
 begin
-  Result := A + B.Negate;
+  Result := A.ShiftDuration(B, -1);
 end;
 
 class operator Chrono.TDateTime.Subtract(const A, B: Chrono.TDateTime): Chrono.TDuration;
@@ -4707,6 +5063,26 @@ begin
   Result.FTime.Encode(UT.tm_hour, UT.tm_min, UT.tm_sec, TV.tv_usec div 1000);
 end;
 {$ENDIF POSIX}
+
+function Chrono.TDateTime.GetISO: string;
+begin
+  Result := Date.ISO + 'T' + Time.ISO;
+end;
+
+function Chrono.TDateTime.TryParseISO(const Value: string): Boolean;
+var
+  D: Chrono.TDate;
+  T: Chrono.TTime;
+begin
+  Result := (Length(Value) >= 19) and (Length(Value) <= 23) and (Value[11] = 'T') and
+    D.TryParseISO(Copy(Value, 1, 10)) and T.TryParseISO(Copy(Value, 12, MaxInt));
+  if Result then Self := Chrono.TDateTime.Create(D, T);
+end;
+
+procedure Chrono.TDateTime.SetISO(const Value: string);
+begin
+  if not TryParseISO(Value) then raise EConvertError.CreateFmt(SInvalidDateTime, [Value]);
+end;
 
 function Chrono.TDateTime.ToString: string;
 begin
@@ -4812,10 +5188,10 @@ end;
 
 { Chrono.TDate.TSequenceEnumerator }
 
-constructor Chrono.TDate.TSequenceEnumerator.Create(const First, Last: Integer);
+constructor Chrono.TDate.TSequenceEnumerator.Create(const First, Count: Integer);
 begin
   FStart := First - 1;
-  FLast := Last;
+  FLast := First - 1 + Count;
 end;
 
 function Chrono.TDate.TSequenceEnumerator.GetCurrent: Chrono.TDate;
@@ -4835,22 +5211,20 @@ constructor Chrono.TDate.TSequence.Create(const First, Last: Chrono.TDate);
 begin
   FFirst := First.FDate;
   FLast := Last.FDate;
-  FCount := FLast - FFirst + 1;
+  FCount := InclusiveCount(FFirst, FLast);
 end;
 
 function Chrono.TDate.TSequence.GetEnumerator: TSequenceEnumerator;
 begin
-  Result := Chrono.TDate.TSequenceEnumerator.Create(FFirst, FLast);
+  Result := Chrono.TDate.TSequenceEnumerator.Create(FFirst, FCount);
 end;
 
 { Chrono.TMonthOfYear.TSequenceEnumerator }
 
-constructor Chrono.TMonthOfYear.TSequenceEnumerator.Create(const FirstMonth: Chrono.TMonth; const FirstYear: Chrono.TYear; const LastMonth: Chrono.TMonth; const LastYear: Chrono.TYear);
+constructor Chrono.TMonthOfYear.TSequenceEnumerator.Create(const First, Count: Integer);
 begin
-  // Linear month indexes, see TMonthOfYear.Index. MoveNext is called before
-  // the first Current, so the cursor starts one step before First.
-  FCurrent := FirstYear.FYear * 12 + FirstMonth.FMonth - 2;
-  FLast := LastYear.FYear * 12 + LastMonth.FMonth - 1;
+  FCurrent := First - 1;
+  FLast := FCurrent + Count;
 end;
 
 function Chrono.TMonthOfYear.TSequenceEnumerator.GetCurrent: TMonthOfYear;
@@ -4868,16 +5242,13 @@ end;
 
 constructor Chrono.TMonthOfYear.TSequence.Create(const First, Last: Chrono.TMonthOfYear);
 begin
-  FFirstYear := First.Year;
-  FFirstMonth := First.Month;
-  FLastYear := Last.Year;
-  FLastMonth := Last.Month;
-  FCount := Last.Index - First.Index + 1;
+  FFirst := First.Index;
+  FCount := InclusiveCount(FFirst, Last.Index);
 end;
 
 function Chrono.TMonthOfYear.TSequence.GetEnumerator: TSequenceEnumerator;
 begin
-  Result := TMonthOfYear.TSequenceEnumerator.Create(FFirstMonth, FFirstYear, FLastMonth, FLastYear);
+  Result := TMonthOfYear.TSequenceEnumerator.Create(FFirst, FCount);
 end;
 
 { Chrono.TMonthOfYear }
@@ -5035,7 +5406,52 @@ begin
   Result.FDate := FLast;
 end;
 
+class function Chrono.TISOWeek.FirstMonday(const Year: TYear): Chrono.TDate;
+begin
+  Result := Chrono.TDate.Create(Year, January, TDay(4)).StartOfWeek(Monday);
+end;
+
+class function Chrono.TISOWeek.FromDate(const Date: Chrono.TDate): TISOWeek;
+begin
+  // Thursday belongs to the calendar year that names the ISO week.
+  var ThursdayDate := Date.StartOfWeek(Monday) + 3;
+  Result.FYear := ThursdayDate.Year;
+  Result.FWeek := (ThursdayDate - FirstMonday(Result.FYear)) div 7 + 1;
+end;
+
+constructor Chrono.TISOWeek.Create(const Year: TYear; Week: Integer);
+begin
+  // December 28 always belongs to the final ISO week of its year.
+  var FinalWeek := FromDate(Chrono.TDate.Create(Year, December, TDay(28)));
+  if (Week < 1) or (Week > FinalWeek.Week) then
+    raise EConvertError.CreateFmt(SInvalidDate, [System.SysUtils.Format('%d-W%d', [Year.FYear, Week])]);
+  FYear := Year;
+  FWeek := Week;
+end;
+
+function Chrono.TISOWeek.DateOf(const Day: TWeekday): Chrono.TDate;
+begin
+  Chrono.CheckedWeekday(Day.FDay);
+  Result := FirstMonday(FYear) + ((FWeek - 1) * 7 + Day.DayOfWeek[Monday] - 1);
+end;
+
+function Chrono.TDateISOWeekHelper.ISOWeek: TISOWeek;
+begin
+  Result := TISOWeek.FromDate(Self);
+end;
+
 { Chrono.TDayOfMonth }
+
+constructor Chrono.TDayOfMonth.Create(const Month: TMonth; const Day: TDay);
+begin
+  FMonth.FMonth := Chrono.CheckedMonth(Month.FMonth);
+  SetDay(Day);
+end;
+
+function Chrono.TDayOfMonthHelper.TryAtYear(const Year: TYear; out Date: Chrono.TDate): Boolean;
+begin
+  Result := Chrono.TDate.TryCreate(Year.FYear, FMonth.FMonth, FDay.FDay, Date);
+end;
 
 function Chrono.TDayOfMonth.GetHashCode: Integer;
 begin
@@ -5227,6 +5643,38 @@ end;
 procedure Chrono.TBasicCalendar.SetWorkDay(const Date: Chrono.TDate; const Value: Boolean);
 begin
   WorkDays.AddOrSetValue(Date.FDate, Value);
+end;
+
+procedure Chrono.TBasicCalendar.ClearWorkDay(const Date: Chrono.TDate);
+begin
+  WorkDays.Remove(Date.FDate);
+end;
+
+class function Chrono.AddWorkingDays(const Date: Chrono.TDate; Count: Integer; const Calendar: ICalendarProvider): Chrono.TDate;
+var
+  Provider: ICalendarProvider;
+  Step: Integer;
+begin
+  Provider := Calendar;
+  if Provider = nil then Provider := DefaultCalendar;
+  Result := Date;
+  if Count < 0 then Step := -1 else Step := 1;
+  while Count <> 0 do
+  begin
+    Result := Result + Step;
+    if Provider.IsWorkDay(Result) then Dec(Count, Step);
+  end;
+end;
+
+class function Chrono.CountWorkingDays(const Dates: Chrono.TDate.TSequence; const Calendar: ICalendarProvider): Integer;
+var
+  Provider: ICalendarProvider;
+begin
+  Provider := Calendar;
+  if Provider = nil then Provider := DefaultCalendar;
+  Result := 0;
+  for var Day in Dates do
+    if Provider.IsWorkDay(Day) then Inc(Result);
 end;
 
 function Chrono.TBasicCalendar.IsWeekEnd(const Date: Chrono.TDate): Boolean;

@@ -8,6 +8,14 @@ API may still change.
 
 ### Breaking changes
 
+- Named counts (`TYears` through `TMilliseconds`) carry their unit through
+  overload resolution. Extract the integer using `.Value` or `Integer(Count)`.
+  Use `Zone.ToUTC(Local)` and `Zone.FromUTC(UTC)` in place of the casts
+  between a signed offset and a time of day.
+- `TTime.ISO` emits fractional seconds for nonzero milliseconds. ISO setters
+  require the documented shape. Invalid MIME time fields now raise an exception.
+- `TPeriod.Between(A, B)` computes a period relative to A in both directions.
+  A reverse period can have a different breakdown near the end of a month.
 - **Invalid values raise `EConvertError`.** `TDate.Create`/`Encode`,
   `TTime.Create`/`Encode`, the component setters and the component types
   (`TYear` 1..9999, `TMonth`, `TDay`, `TQuarter`, `TWeekday`) check their input,
@@ -61,6 +69,13 @@ API may still change.
 
 ### Added
 
+- ISO exchange for date-times and `TryParseISO` on dates, times and date-times.
+- Calendar-unit and clock-unit arithmetic on date-times, millisecond arithmetic
+  and symmetric unit comparisons on times, and subtraction of day numbers.
+- `TISOWeek`, yearly month and quarter sequences, dated-quarter ranges,
+  month and quarter parsing with `TryParse`, fixed-offset `TryParse`, and
+  recurring dates with `TDayOfMonth.Create` and `TryAtYear`.
+- `Chrono.AddWorkingDays`, `Chrono.CountWorkingDays` and `TBasicCalendar.ClearWorkDay`.
 - `Chrono.TLocale` and `Chrono.Locale`: the texts of the library in one language,
   built from any dictionary by key (`TLocale.Keys`); `TLocale.English` and
   `TLocale.System`. A translated error message with other `Format` arguments
@@ -81,10 +96,13 @@ API may still change.
 
 ### Fixed
 
+- Large duration shifts check date bounds before narrowing. The whole-days
+  component of a duration is 64-bit and integer multiplication preserves
+  millisecond precision throughout its representable range.
+- Replacing `Date.MonthOfYear` clamps the day in the target month. Reversed
+  ranges are empty with a count of zero.
 - A `System.TDateTime` less than half a millisecond before midnight converts to
   midnight of the next day instead of an invalid time of the same day.
-- Converting a `TTimeZone` east of UTC to `TTime` raises `EConvertError` instead
-  of returning an invalid time.
 - A positional time zone offset (`+HH`, `+HHMM`, `+HH:MM`) with a non-digit,
   minutes above 59 or more than 24 hours raises `EConvertError` instead of giving
   a zone with a made-up offset.

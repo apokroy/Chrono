@@ -20,26 +20,6 @@ begin
   Result := (Date.Weekday = Chrono.Friday) or inherited IsWeekEnd(Date);
 end;
 
-/// <summary>The date that is Count working days after Date.</summary>
-function AddWorkingDays(const Calendar: Chrono.ICalendarProvider; const Date: Chrono.TDate; Count: Integer): Chrono.TDate;
-begin
-  Result := Date;
-  while Count > 0 do
-  begin
-    Inc(Result);
-    if Calendar.IsWorkDay(Result) then
-      Dec(Count);
-  end;
-end;
-
-function CountWorkingDays(const Calendar: Chrono.ICalendarProvider; const Dates: Chrono.TDate.TSequence): Integer;
-begin
-  Result := 0;
-  for var Day in Dates do
-    if Calendar.IsWorkDay(Day) then
-      Inc(Result);
-end;
-
 var
   Company: Chrono.TBasicCalendar;
   Calendar, FourDays: Chrono.ICalendarProvider;
@@ -69,14 +49,14 @@ begin
       else
         Writeln('off');
     end;
-    Writeln('Working days in December 2024: ', CountWorkingDays(Calendar, December.Dates));
+    Writeln('Working days in December 2024: ', Chrono.CountWorkingDays(December.Dates, Calendar));
 
     Writeln('5 working days after 2024-12-20: ',
-      AddWorkingDays(Calendar, Chrono.TDate.Create(2024, 12, 20), 5).ISO);
+      Chrono.AddWorkingDays(Chrono.TDate.Create(2024, 12, 20), 5, Calendar).ISO);
 
     FourDays := TFourDayWeekCalendar.Create;
     Writeln('Working days in December 2024 with a four-day week and no holidays: ',
-      CountWorkingDays(FourDays, December.Dates));
+      Chrono.CountWorkingDays(December.Dates, FourDays));
 
     // Code that does not take a calendar parameter can use the global default.
     SetDefaultCalendar(Calendar);

@@ -53,7 +53,7 @@ end;
 - **Fast without lookup tables**: dates are encoded and decoded with a few
   integer multiplications, so the speed does not depend on what else the program
   keeps in the CPU cache.
-- **Small**: a single file that needs only `System.SysUtils` and
+- **Small**: a single file using `System.SysUtils`, `System.SysConst` and
   `System.Variants` from the RTL — no `System.Classes` or generic collections —
   so it adds about 55 KB to an executable.
 
@@ -102,6 +102,8 @@ For texts in another language, also copy the unit of that language, such as
 | `Chrono.TYear`, `TMonth`, `TQuarter`, `TDay` | Single calendar components, with constants such as `Chrono.March` and `Chrono.Quarter2`. |
 | `Chrono.TMonthOfYear`, `TQuarterOfYear` | A month or quarter of a particular year; `+ 1` crosses year boundaries. |
 | `Chrono.TWeekday`, `TWeek` | A day of the week (`Chrono.Sunday` .. `Chrono.Saturday`) and the days of a week in order. |
+| `Chrono.TDayOfMonth` | A recurring month and day, including February 29. `TryAtYear` resolves it to a date. |
+| `Chrono.TISOWeek` | ISO week-numbering year and week. `Date.ISOWeek` and `Week.DateOf(Weekday)` convert in both directions. |
 | `Chrono.TTimeZone` | A UTC offset. |
 | `Chrono.ICalendarProvider`, `TBasicCalendar` | Working days, weekends and holidays. |
 
@@ -144,13 +146,34 @@ begin
   Writeln((Later - Start).TotalHours:0:1);          // 36.0
 
   Age := Chrono.TPeriod.Between(Chrono.TDate.Create(1990, 8, 31), Chrono.TDate.Create(2024, 3, 1));
-  Writeln(Age.Years, 'y ', Age.Months, 'm ', Age.Days, 'd');  // 33y 6m 1d
+  Writeln(Age.Years.Value, 'y ', Age.Months.Value, 'm ', Age.Days.Value, 'd');  // 33y 6m 1d
 end;
 ```
 
 When you schedule something "every month", add `N` months to the original
 date instead of adding one month repeatedly: January 31 + 2 months is March 31,
 but January 31 + 1 month + 1 month is March 29.
+
+### ISO exchange and fixed UTC offsets
+
+`TDate.ISO`, `TTime.ISO` and `TDateTime.ISO` use ASCII digits and fixed separators.
+A time prints `HH:MM:SS` and appends `.mmm` when milliseconds are nonzero.
+Input accepts one to three fractional digits. The combined form uses a literal
+`T` and carries a local date and time. Pass the offset separately to convert
+to or from UTC. All three types have an instance method `TryParseISO` that
+preserves the previous value if parsing fails.
+
+```pascal
+var
+  Local, UTC: Chrono.TDateTime;
+  Offset: Chrono.TTimeZone;
+begin
+  Local.ISO := '2025-01-01T00:15:30.007';
+  Offset := Chrono.TTimeZone('+05:30');
+  UTC := Offset.ToUTC(Local);             // 2024-12-31T18:45:30.007
+  Local := Offset.FromUTC(UTC);
+end;
+```
 
 ### Iteration
 
@@ -160,11 +183,22 @@ for var Day in Chrono.February.Sequence(2024) do
     Writeln(Day.ISO);
 
 for var Month in Chrono.TQuarterOfYear.Create(2024, Chrono.Quarter4).Months do
-  Writeln(Month.Month.ToString, ': ', Month.Days, ' days');
+  Writeln(Month.Month.ToString, ': ', Month.Days.Value, ' days');
 
 for var Weekday in Chrono.WeekDays(Chrono.Monday) do
   Write(Weekday.ShortName, ' ');                       // Mon Tue Wed Thu Fri Sat Sun (names come from Chrono.Locale)
 ```
+
+A `TYear` exposes `Dates`, `Months` and `Quarters`. For multi-year ranges use
+`TMonthOfYear.Sequence(First, Last)` or `TQuarterOfYear.Sequence(First, Last)`.
+Endpoints are inclusive. Reversed bounds yield zero elements, for both lazy
+sequences and the array returned by `TDate.Range`.
+
+ISO weeks always start on Monday. For example, 2021-01-01 belongs to week 53
+of ISO year 2020. `TISOWeek.Create(2020, 53).DateOf(Chrono.Friday)` gives that
+date. Asking for a day outside the supported date range raises `EConvertError`.
+For an annual anniversary use `TDayOfMonth.Create(2, 29).TryAtYear(Year, Date)`;
+in a common year it returns False and assigns `TDate.Zero`.
 
 ### Languages
 
@@ -242,6 +276,13 @@ begin
 end;
 ```
 
+Use `Chrono.AddWorkingDays(Date, Count, Calendar)` to shift forward or backward.
+Counting starts on the next or previous day. A zero shift returns the original
+date. `Chrono.CountWorkingDays(Dates, Calendar)` counts both endpoints of a
+date sequence when they are working days. Omitting the calendar uses
+`DefaultCalendar`. `Company.ClearWorkDay(Date)` removes an override and
+restores the calendar's usual weekday and holiday rules.
+
 Override `IsWeekEnd`, `IsHoliday` or `IsWorkDay` in a `TBasicCalendar`
 descendant, or implement `ICalendarProvider` yourself, to plug in your own rules.
 
@@ -293,9 +334,17 @@ and [WorkingDays](Examples/WorkingDays.dpr).
   (or `THours`/`TMinutes`/`TSeconds`) instead; `TTime - TTime` gives the `TDuration`
   between them.
 - **`TDateTime.Create(Date)`** gives midnight of that date.
-- **Adding a plain number to a `TTime`** means milliseconds, and it must be a typed
-  `Integer` value: an untyped constant (`Time + 500`) is ambiguous with the
-  `THours`/`TMinutes`/`TSeconds` overloads. Prefer the named units or a `TDuration`.
+- **Named units retain their dimension.** `Date + TMonths(1)` moves one
+  calendar month. Dates accept years, months and days. Times accept hours,
+  minutes, seconds and milliseconds. Date-times accept both families.
+  An integer added to a date counts days, and an integer added to a time
+  counts milliseconds. Use `Count.Value` or `Integer(Count)` for an untyped
+  number, including arguments to `Writeln`. Time thresholds such as
+  `THours(8) <= Time` work in either operand order.
+- **Calendar differences are directional.** For any two valid dates,
+  `A + TPeriod.Between(A, B) = B`. Reversing the endpoints may change the
+  month/day breakdown at the end of a month. An integer multiplier on a
+  `TDuration` uses integer arithmetic. Its `Days` component is an `Int64`.
 - **`TTimeZone.Bias` is in minutes west of UTC** (the Windows convention), so
   `+03:00` has `Bias = -180`. Local time is `UTC - Bias`.
 - **Variants**: assigning a `TDate`, `TTime` or `TDateTime` to a `Variant` (or

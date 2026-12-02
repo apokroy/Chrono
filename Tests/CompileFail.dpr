@@ -51,6 +51,18 @@ begin
   {$IFDEF TIME_PLUS_TIME}         T1 := T1 + T2;    {$ENDIF} // E2015
   {$IFDEF DATETIME_PLUS_DATETIME} DT1 := DT1 + DT2; {$ENDIF} // E2015
 
+  // Named units keep their dimension in expressions and factory arguments.
+  D2 := D1 + Chrono.TMonths(1);
+  T2 := T1 + Chrono.TMilliseconds(500);
+  DT2 := DT1 + Chrono.THours(2);
+  DT2 := DT1 + Chrono.TMonths(1);
+  {$IFDEF DATE_PLUS_HOURS}   D2 := D1 + Chrono.THours(2); {$ENDIF} // E2015
+  {$IFDEF DATE_MINUS_MSECS}  D2 := D1 - Chrono.TMilliseconds(1); {$ENDIF} // E2015
+  {$IFDEF DATE_PLUS_MINUTES} D2 := D1 + Chrono.TMinutes(1); {$ENDIF} // E2015
+  {$IFDEF DATE_MINUS_SECONDS} D2 := D1 - Chrono.TSeconds(1); {$ENDIF} // E2015
+  {$IFDEF TIME_PLUS_MONTHS}  T2 := T1 + Chrono.TMonths(1); {$ENDIF} // E2015
+  {$IFDEF SWAPPED_UNITS}     D2 := D1 + Chrono.TPeriod.FromMonths(Chrono.TYears(1)); {$ENDIF} // E2010
+
   // Nor do they turn into numbers or strings by themselves. Assigning to a
   // Variant needs no cast: it goes through System.TDateTime and gives varDate.
   // (The operators to Variant are explicit so that a Variant cannot carry a

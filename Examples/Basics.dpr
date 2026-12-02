@@ -88,7 +88,7 @@ begin
 
   Writeln('Q4 2024:');
   for var MonthOfYear in Chrono.TQuarterOfYear.Create(2024, Chrono.Quarter4).Months do
-    Writeln('  ', MonthOfYear.Month.ToString(Invariant), ' ', Word(MonthOfYear.Year), ': ', MonthOfYear.Days, ' days');
+    Writeln('  ', MonthOfYear.Month.ToString(Invariant), ' ', Word(MonthOfYear.Year), ': ', MonthOfYear.Days.Value, ' days');
 
   Write('A week that starts on Monday: ');
   for Weekday in Chrono.WeekDays(Chrono.Monday) do

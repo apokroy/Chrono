@@ -16,6 +16,7 @@ type
   [TestFixture]
   TDateTests = class
   public
+    [Test] procedure CalendarUnitsAndMonthAssignment;
     [Test] procedure MatchesRtlForEveryDayFrom0001To9999;
     [Test] procedure StampIsCompatibleWithTimeStamp;
     [Test] procedure ZeroDateDecodesToDayBeforeEra;
@@ -79,6 +80,7 @@ type
   [TestFixture]
   TDurationTests = class
   public
+    [Test] procedure FullWidthArithmetic;
     [Test] procedure Components;
     [Test] procedure Negative;
     [Test] procedure Arithmetic;
@@ -88,6 +90,8 @@ type
   [TestFixture]
   TTimeTests = class
   public
+    [Test] procedure SymmetricUnits;
+    [Test] procedure StrictMIME;
     [Test] procedure Components;
     [Test] procedure ComponentsAreValidated;
     [Test] procedure ISO;
@@ -121,6 +125,8 @@ type
   [TestFixture]
   TDateTimeTests = class
   public
+    [Test] procedure ISOExchange;
+    [Test] procedure ExtremeDurationsRaiseDateRange;
     [Test] procedure AddDurationCrossesMidnightForward;
     [Test] procedure SubtractDurationCrossesMidnightBackward;
     [Test] procedure AddNegativeDays;
@@ -135,6 +141,9 @@ type
   [TestFixture]
   TCalendarUnitTests = class
   public
+    [Test] procedure ISOWeekYears;
+    [Test] procedure SequencesAndEmptyRanges;
+    [Test] procedure ComponentParsingAndRecurringDate;
     [Test] procedure LeapYearsMatchRtl;
     [Test] procedure ComponentNumbersAreValidated;
     [Test] procedure MonthAndQuarterArithmeticWraps;
@@ -151,6 +160,7 @@ type
   [TestFixture]
   TTimeZoneTests = class
   public
+    [Test] procedure ApplyFixedOffset;
     [Test] procedure ParseOffsets;
     [Test] procedure BadOffsetRaises;
     [Test] procedure ParseNamedZones;
@@ -163,6 +173,7 @@ type
   [TestFixture]
   TBasicCalendarTests = class
   public
+    [Test] procedure WorkingDayArithmeticAndReset;
     [Test] procedure WeekendsAreNotWorkDays;
     [Test] procedure HolidaysAreNotWorkDays;
     [Test] procedure WorkDayOverrideWins;
@@ -290,6 +301,21 @@ begin
 end;
 
 { TDateTests }
+
+procedure TDateTests.CalendarUnitsAndMonthAssignment;
+var
+  Day: Chrono.TDate;
+begin
+  Day := D(2024, 2, 29);
+  Assert.AreEqual('2024-03-29', (Day + Chrono.TMonths(1)).ISO);
+  Assert.AreEqual('2023-02-28', (Day - Chrono.TYears(1)).ISO);
+  Assert.AreEqual('2024-02-28', (Day + Chrono.TDays(-1)).ISO);
+  Assert.WillRaise(procedure begin Day := Day - Chrono.TDays(Low(Integer)); end, EConvertError);
+  Day.MonthOfYear := Chrono.TMonthOfYear.Create(2025, 3);
+  Assert.AreEqual('2025-03-29', Day.ISO);
+  Day.MonthOfYear := Chrono.TMonthOfYear.Create(2025, 2);
+  Assert.AreEqual('2025-02-28', Day.ISO);
+end;
 
 procedure TDateTests.MatchesRtlForEveryDayFrom0001To9999;
 var
@@ -992,7 +1018,7 @@ end;
 
 procedure TPeriodTests.BetweenThenAddRestoresTarget;
 const
-  Offsets: array[0..11] of Integer = (0, 1, 27, 28, 29, 30, 31, 59, 365, 366, 400, 1000);
+  Offsets: array[0..18] of Integer = (-1000, -366, -365, -59, -31, -28, -1, 0, 1, 27, 28, 29, 30, 31, 59, 365, 366, 400, 1000);
 var
   N, Offset: Integer;
   A, B: Chrono.TDate;
@@ -1044,6 +1070,18 @@ begin
 end;
 
 { TDurationTests }
+
+procedure TDurationTests.FullWidthArithmetic;
+const
+  Big = Int64(9007199254740993);
+begin
+  var Span := Chrono.TDuration.FromMilliseconds(Big);
+  Assert.AreEqual(Big, (Span * 1).TotalMilliseconds);
+  Assert.AreEqual(-Big, (Span * Int64(-1)).TotalMilliseconds);
+  Span := Chrono.TDuration.FromDays(Int64(4294967296));
+  Assert.AreEqual(Int64(4294967296), Span.Days);
+  Assert.AreEqual('4294967296 00:00:00.000', Span.ToString);
+end;
 
 procedure TDurationTests.Components;
 var
@@ -1097,6 +1135,41 @@ begin
 end;
 
 { TTimeTests }
+
+procedure TTimeTests.SymmetricUnits;
+var
+  Time: Chrono.TTime;
+begin
+  Time := T(1, 0, 0);
+  Assert.IsTrue(Chrono.THours(1) = Time);
+  Assert.IsTrue(Chrono.TMinutes(60) = Time);
+  Assert.IsTrue(Chrono.TSeconds(3600) = Time);
+  Assert.IsTrue(Chrono.TMilliseconds(3600000) = Time);
+  Assert.IsTrue(Chrono.TMilliseconds(0) <> Time);
+  Assert.IsTrue(Time < Chrono.THours(1000));
+  Assert.IsTrue(Chrono.TMinutes(Low(Integer)) < Time);
+  Assert.IsTrue(Chrono.TSeconds(High(Integer)) > Time);
+  Assert.IsTrue(Time + Chrono.TMilliseconds(500) = Time + 500);
+  var DT := Chrono.TDateTime.Create(D(2024, 1, 31), Time);
+  Assert.AreEqual('2024-02-29T01:00:00', DT.Plus(Chrono.TMonths(1)).ISO);
+  Assert.AreEqual('2024-01-30T23:00:00', (DT - Chrono.THours(2)).ISO);
+  Assert.AreEqual(Int64(7200000), Chrono.TDuration.FromHours(Chrono.THours(2)).TotalMilliseconds);
+  Assert.IsTrue(Time - Chrono.TMilliseconds(1) = T(0, 59, 59, 999));
+end;
+
+procedure TTimeTests.StrictMIME;
+var
+  Time: Chrono.TTime;
+begin
+  Time := T(11, 22, 33);
+  Assert.WillRaise(procedure begin Time.MIME := 'abc:15'; end, EConvertError);
+  Assert.WillRaise(procedure begin Time.MIME := '12::34'; end, EConvertError);
+  Assert.WillRaise(procedure begin Time.MIME := '12:'; end, EConvertError);
+  Assert.WillRaise(procedure begin Time.MIME := '25 PM'; end, EConvertError);
+  Assert.WillRaise(procedure begin Time.MIME := '12:00 PM extra'; end, EConvertError);
+  Assert.WillRaise(procedure begin Time.MIME := '12:00:00:00'; end, EConvertError);
+  Assert.AreEqual('11:22:33', Time.MIME);
+end;
 
 procedure TTimeTests.Components;
 var
@@ -1178,7 +1251,7 @@ procedure TTimeTests.ISO;
 var
   Time: Chrono.TTime;
 begin
-  Assert.AreEqual('13:45:30', T(13, 45, 30, 250).ISO);
+  Assert.AreEqual('13:45:30.250', T(13, 45, 30, 250).ISO);
   Assert.AreEqual('00:00:00', Chrono.TTime.Zero.ISO);
   Time.ISO := '08:05:09';
   Assert.AreEqual(MSecs(8, 5, 9), Integer(Time));
@@ -1421,6 +1494,49 @@ end;
 
 { TDateTimeTests }
 
+procedure TDateTimeTests.ISOExchange;
+var
+  DT, Saved: Chrono.TDateTime;
+  Date: Chrono.TDate;
+  Time: Chrono.TTime;
+  Sep: Char;
+begin
+  Sep := FormatSettings.TimeSeparator;
+  try
+    FormatSettings.TimeSeparator := '.';
+    Saved := Chrono.TDateTime.Create(D(1, 1, 1), T(0, 0, 0, 7));
+    Assert.AreEqual('0001-01-01T00:00:00.007', Saved.ISO);
+    DT.ISO := Saved.ISO;
+    Assert.IsTrue(DT = Saved);
+    Assert.IsFalse(DT.TryParseISO('0001-01-01T24:00:00'));
+    Assert.IsTrue(DT = Saved);
+    Assert.IsFalse(DT.TryParseISO('2024-03-25T12:00:00Z'));
+    Assert.IsTrue(Time.TryParseISO('12:00:00.1'));
+    Assert.AreEqual(100, Integer(Time.Millisecond));
+    Assert.IsTrue(Time.TryParseISO('12:00:00.01'));
+    Assert.AreEqual(10, Integer(Time.Millisecond));
+    Assert.IsFalse(Time.TryParseISO('12:00:00.0000'));
+    Assert.IsFalse(Time.TryParseISO('2024-02-29'));
+    Assert.IsFalse(Time.TryParseISO('12.00.00'));
+    Assert.IsFalse(Date.TryParseISO('2024-2-29'));
+    Assert.IsTrue(Date.TryParseISO('2024-02-29'));
+    Assert.IsFalse(Date.TryParseISO('2025-02-29'));
+    Assert.AreEqual('2024-02-29', Date.ISO);
+  finally
+    FormatSettings.TimeSeparator := Sep;
+  end;
+end;
+
+procedure TDateTimeTests.ExtremeDurationsRaiseDateRange;
+var
+  DT: Chrono.TDateTime;
+begin
+  DT := Chrono.TDateTime.Create(D(2024, 2, 29), T(23, 59, 59, 999));
+  Assert.WillRaise(procedure begin DT := DT + Chrono.TDuration.FromDays(Int64(4294967296)); end, EConvertError);
+  Assert.WillRaise(procedure begin DT := DT + Chrono.TDuration.FromMilliseconds(High(Int64)); end, EConvertError);
+  Assert.WillRaise(procedure begin DT := DT - Chrono.TDuration.FromMilliseconds(Low(Int64)); end, EConvertError);
+end;
+
 procedure TDateTimeTests.AddDurationCrossesMidnightForward;
 var
   Value: Chrono.TDateTime;
@@ -1533,6 +1649,98 @@ begin
 end;
 
 { TCalendarUnitTests }
+
+procedure TCalendarUnitTests.ISOWeekYears;
+var
+  Week: Chrono.TISOWeek;
+begin
+  Week := D(2021, 1, 1).ISOWeek;
+  Assert.AreEqual(2020, Integer(Week.Year));
+  Assert.AreEqual(53, Integer(Week.Week));
+  Assert.AreEqual('2021-01-01', Week.DateOf(Chrono.Friday).ISO);
+  Week := Chrono.TISOWeek.Create(2019, 1);
+  Assert.AreEqual('2018-12-31', Week.DateOf(Chrono.Monday).ISO);
+  Assert.WillRaise(procedure begin Week := Chrono.TISOWeek.Create(2021, 53); end, EConvertError);
+  // Cross-check one complete Gregorian cycle against the RTL.
+  for var Stamp := Integer(D(2000, 1, 1)) to Integer(D(2399, 12, 31)) do
+  begin
+    var Date := Chrono.TDate(Stamp);
+    var ISOYear: Word;
+    Week := Date.ISOWeek;
+    if (Week.Week <> WeekOfTheYear(System.TDateTime(Date), ISOYear)) or
+       (Integer(Week.Year) <> ISOYear) or (Week.DateOf(Date.Weekday) <> Date) then
+      Assert.Fail(Date.ISO);
+  end;
+  Assert.AreEqual('0001-01-01', D(1, 1, 1).ISOWeek.DateOf(Chrono.Monday).ISO);
+  Assert.AreEqual('9999-12-31', D(9999, 12, 31).ISOWeek.DateOf(Chrono.Friday).ISO);
+end;
+
+procedure TCalendarUnitTests.SequencesAndEmptyRanges;
+var
+  Y: Chrono.TYear;
+  Q: Chrono.TQuarterOfYear;
+  Visits: Integer;
+begin
+  Y := 9999;
+  for Q in Default(Chrono.TQuarterOfYear.TSequence) do Assert.Fail('Default quarter sequence');
+  for var Month in Default(Chrono.TMonthOfYear.TSequence) do Assert.Fail('Default month sequence');
+  Assert.AreEqual(0, Chrono.CountWorkingDays(Default(Chrono.TDate.TSequence)));
+  Assert.AreEqual(12, Y.Months.Count);
+  Assert.AreEqual(4, Y.Quarters.Count);
+  Visits := 0;
+  for Q in Y.Quarters do
+  begin
+    Inc(Visits);
+    Assert.IsTrue(Q.Year = Y);
+    Assert.AreEqual(Visits, Integer(Q.Quarter));
+  end;
+  Assert.AreEqual(4, Visits);
+  var Last := Chrono.TQuarterOfYear.Create(2024, 4);
+  Visits := 0;
+  for Q in Chrono.TQuarterOfYear.Sequence(Last, Last + 2) do
+  begin
+    Assert.IsTrue(Q = Last + Word(Visits));
+    Inc(Visits);
+  end;
+  Assert.AreEqual(3, Visits);
+  Assert.AreEqual(0, Chrono.TQuarterOfYear.Sequence(Last, Last - 2).Count);
+  var M := Chrono.TMonthOfYear.Create(2024, 5);
+  Assert.AreEqual(0, Chrono.TMonthOfYear.Sequence(M, M - 2).Count);
+  Assert.AreEqual(0, Chrono.TQuarter.Range(Chrono.Quarter4, Chrono.Quarter1).Count);
+  Assert.AreEqual(0, Chrono.TMonth.TSequence.Create(Chrono.March, Chrono.January).Count);
+  var Date := D(2024, 1, 10);
+  Assert.AreEqual(0, Chrono.TDate.Sequence(Date, Date - 3).Count);
+  Assert.IsTrue(Length(Chrono.TDate.Range(Date, Date - 3)) = 0);
+end;
+
+procedure TCalendarUnitTests.ComponentParsingAndRecurringDate;
+var
+  M: Chrono.TMonth;
+  Q: Chrono.TQuarter;
+  Day, Earlier: Chrono.TDay;
+  Date: Chrono.TDate;
+begin
+  var Settings := TFormatSettings.Invariant;
+  Settings.LongMonthNames[2] := 'TestFebruary';
+  M.Parse('TestFebruary', Settings);
+  Assert.IsTrue(M = Chrono.February);
+  Assert.IsTrue(M.TryParse(Chrono.March.ToString));
+  Assert.IsFalse(M.TryParse(''));
+  Assert.IsTrue(M = Chrono.March);
+  Assert.IsTrue(Q.TryParse('IV'));
+  Assert.IsFalse(Q.TryParse('12'));
+  Assert.IsFalse(Q.TryParse('IVextra'));
+  Assert.IsTrue(Q = Chrono.Quarter4);
+  Day := 9;
+  Earlier := 13;
+  Assert.AreEqual(-4, Day - Earlier);
+  var Anniversary := Chrono.TDayOfMonth.Create(2, 29);
+  Assert.IsTrue(Anniversary.TryAtYear(2000, Date));
+  Assert.AreEqual('2000-02-29', Date.ISO);
+  Assert.IsFalse(Anniversary.TryAtYear(1900, Date));
+  Assert.IsTrue(Date = Chrono.TDate.Zero);
+  Assert.WillRaise(procedure begin Anniversary := Chrono.TDayOfMonth.Create(4, 31); end, EConvertError);
+end;
 
 procedure TCalendarUnitTests.LeapYearsMatchRtl;
 var
@@ -1763,6 +1971,21 @@ end;
 
 { TTimeZoneTests }
 
+procedure TTimeZoneTests.ApplyFixedOffset;
+begin
+  var Local := Chrono.TDateTime.Create(D(2025, 1, 1), T(0, 15, 30, 100));
+  var East := Chrono.TTimeZone('+05:30');
+  var UTC := East.ToUTC(Local);
+  Assert.AreEqual('2024-12-31T18:45:30.100', UTC.ISO);
+  Assert.IsTrue(East.FromUTC(UTC) = Local);
+  var West := Chrono.TTimeZone('-03:30');
+  Assert.AreEqual('2025-01-01T03:45:30.100', West.ToUTC(Local).ISO);
+  Assert.IsFalse(West.TryParse('+03:60'));
+  Assert.AreEqual('-03:30', string(West));
+  Assert.IsTrue(West.TryParse('Z'));
+  Assert.IsTrue(West.FromUTC(Local) = Local);
+end;
+
 procedure TTimeZoneTests.ParseOffsets;
 var
   Zone: Chrono.TTimeZone;
@@ -1841,6 +2064,26 @@ begin
 end;
 
 { TBasicCalendarTests }
+
+procedure TBasicCalendarTests.WorkingDayArithmeticAndReset;
+var
+  Provider: Chrono.ICalendarProvider;
+begin
+  var Company := Chrono.TBasicCalendar.Create;
+  Provider := Company;
+  var Friday := D(2024, 12, 20);
+  Company.WorkDay[Friday + 1] := True;
+  Company.Holiday[Friday + 3] := True;
+  Assert.IsTrue(Chrono.AddWorkingDays(Friday, 1, Provider) = Friday + 1);
+  Assert.IsTrue(Chrono.AddWorkingDays(Friday + 4, -2, Provider) = Friday);
+  Assert.IsTrue(Chrono.AddWorkingDays(Friday + 2, 0, Provider) = Friday + 2);
+  Company.ClearWorkDay(Friday + 1);
+  Assert.IsTrue(Chrono.AddWorkingDays(Friday, 1, Provider) = Friday + 4);
+  Assert.AreEqual(2, Chrono.CountWorkingDays(Chrono.TDate.Sequence(Friday, Friday + 4), Provider));
+  Company.WorkDay[Friday] := False;
+  Company.ClearWorkDay(Friday);
+  Assert.IsTrue(Provider.IsWorkDay(Friday));
+end;
 
 procedure TBasicCalendarTests.WeekendsAreNotWorkDays;
 var

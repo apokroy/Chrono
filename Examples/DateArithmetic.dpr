@@ -58,7 +58,7 @@ begin
   OnDate := Chrono.TDate.Create(2024, 3, 1);
   Age := Chrono.TPeriod.Between(Birth, OnDate);
   Writeln('Born ', Birth.ISO, ', on ', OnDate.ISO, ' the age is ',
-    Age.Years, ' years, ', Age.Months, ' months and ', Age.Days, ' day(s)');
+    Age.Years.Value, ' years, ', Age.Months.Value, ' months and ', Age.Days.Value, ' day(s)');
   // Age.ToString would give e.g. "33y 6m 1d" with units localized to the OS language.
   Writeln('Check: birth date + age = ', (Birth + Age).ISO);
   Writeln('Days lived: ', OnDate - Birth);
@@ -94,7 +94,7 @@ begin
     Zone := Chrono.TTimeZone(Name);
     // Bias is minutes WEST of UTC (Windows convention), so local = UTC - Bias.
     Writeln(Format('%-7s offset %s  bias %5d  local time %s',
-      [Name, string(Zone), Zone.Bias, Fmt(Utc - Chrono.TDuration.FromMinutes(Zone.Bias))]));
+      [Name, string(Zone), Zone.Bias, Fmt(Zone.FromUTC(Utc))]));
   end;
   Writeln('This computer:  offset ', string(Chrono.TTimeZone.System));
 end;
