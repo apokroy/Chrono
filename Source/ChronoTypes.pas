@@ -583,7 +583,7 @@ type
       class operator LessThanOrEqual(const a, b: TQuarter) : Boolean; inline;
     end;
 
-    TQuarters = type TQuarter.TSequence;
+    TQuarters = TQuarter.TSequence;
 
   const
     Quarter1: TQuarter = (FQuarter: 1);
@@ -1035,7 +1035,7 @@ type
       function ISOWeek: TISOWeek;
     end;
 
-    TDates = type Chrono.TDate.TSequence;
+    TDates = Chrono.TDate.TSequence;
 
   {$endregion}
 
