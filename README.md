@@ -6,9 +6,14 @@ months and quarters of a year, weekdays with a configurable first day of the wee
 business calendars with holidays, time zone offsets, ISO 8601 formatting and
 fast table-free date conversion — all in a single unit.
 
+**Full documentation: [Reference](Docs/README.md)** — every type, method and
+property, with the rules for working together with the Delphi RTL.
+
 Where `System.TDateTime` is one `Double` for everything, Chrono gives each
 concept its own small record type with operators, so the compiler can tell them
-apart, the arithmetic is exact, and the code reads like the domain:
+apart, the arithmetic is exact, and the code reads like the domain.
+
+An example is worth a thousand words:
 
 ```pascal
 uses
@@ -23,6 +28,25 @@ begin
            + Chrono.TDuration.FromMinutes(90);                          // 2024-03-01 01:00
   if Meeting.Time < Chrono.THours(8) then
     Writeln('Too early: ', Meeting.Format('yyyy-mm-dd hh:nn'));
+    
+  Write('Fridays in February 2024: ');
+  for Day in Chrono.February.Sequence(2024) do
+    if Day.Weekday = Chrono.Friday then
+      Write(Day.ISO, ' ');
+  Writeln;
+
+  Write('Months: ');
+  for Month in Chrono.TMonth.Each do
+    Write(Month.ToString(True), ' ');
+  Writeln;
+
+  Writeln('Q4 2024:');
+  for var MonthOfYear in Chrono.TQuarterOfYear.Create(2024, Chrono.Quarter4).Months do
+    Writeln('  ', MonthOfYear.Month.ToString, ' ', Word(MonthOfYear.Year), ': ', MonthOfYear.Days.Value, ' days');
+
+  Write('A week that starts on Monday: ');
+  for Weekday in Chrono.WeekDays(Chrono.Monday) do
+    Write(Weekday.ShortName, ' ');    
 end;
 ```
 
@@ -106,6 +130,11 @@ For texts in another language, also copy the unit of that language, such as
 | `Chrono.TISOWeek` | ISO week-numbering year and week. `Date.ISOWeek` and `Week.DateOf(Weekday)` convert in both directions. |
 | `Chrono.TTimeZone` | A UTC offset. |
 | `Chrono.ICalendarProvider`, `TBasicCalendar` | Working days, weekends and holidays. |
+
+The complete reference is split into pages: [Dates](Docs/Date.md),
+[Times](Docs/Time.md), [Periods and durations](Docs/PeriodsAndDurations.md),
+[Calendar](Docs/Calendar.md) and [Internationalization](Docs/Internationalization.md);
+start from the [index](Docs/README.md).
 
 ## Examples
 
